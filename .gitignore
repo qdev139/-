@@ -1,68 +1,20 @@
-# Prerequisites
-*.d
-
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Linker files
-*.ilk
-
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
-# Build directories
-[Bb]uild/
-[Bb]uild-*/
-cmake-build-*/
-
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
-
-# Temporary files
-*.tmp
+# build output and tool folders
+build/
+build-android64/
+out/
+.vs/
+.claude/*
+!.claude/skills/
+*.geode
 *.log
-*.bak
-*.swp
 
-# vcpkg
-vcpkg_installed/
+# website downloads (made by tools/update-site.ps1, about 33 MB per version)
+site/downloads/*
+!site/downloads/.gitkeep
 
-# debug information files
-*.dwo
+# large archives kept only on disk
+backups/*.zip
+build-2091/
 
-# test output & cache
-Testing/
-.cache/
+# showcase video (150 MB, over GitHub's 100 MB file limit; upload it with the site or shrink it first)
+site/assets/video/*.mp4
