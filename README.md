@@ -1,2 +1,2 @@
-# -
-welcome to でいびっど input buffer!
+# **でいびっど**
+welcome to **でいびっど input buffer**!
