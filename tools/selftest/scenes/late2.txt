@@ -1,0 +1,5 @@
+start 0 1 0 0 -1
+raw 2_late_jumps
+end 640
+clicks 6
+holds 6 10 16 24

@@ -1,0 +1,7 @@
+start 0 3 0 0 -1
+raw continuity_path
+end 640
+clicks 14
+holds 6 8 10 12 14 16 18 20 24 28 32 36 40
+row 8 250 150 1700
+row 8 250 405 1700

@@ -4,9 +4,9 @@
     "win": "2.2081",
     "android": "2.2081"
     },
-  "version": "v1.0.5",
+  "version": "v1.0.33",
   "id": "dd3v.synca",
-  "name": "Sora",
+  "name": "でいびっど",
   "developer": "DD3V",
   "description": "An input buffer assist for Geometry Dash. Assist tool: do not use it for records or submissions where assists are not allowed.",
   "dependencies": {
@@ -19,7 +19,7 @@
     "delay-cube": {
       "type": "int",
       "name": "Cube: max delay (ticks)",
-      "description": "How far an early input may be held back in cube. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in Synca's Gamemode tab.",
+      "description": "How far an early input may be held back in cube. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in the mod's Gamemode tab.",
       "default": 24,
       "min": 0,
       "max": 120
@@ -27,7 +27,7 @@
     "delay-ship": {
       "type": "int",
       "name": "Ship: max delay (ticks)",
-      "description": "How far an early input may be held back in ship. Ship has momentum, so small delays are enough and big ones feel laggy. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in Synca's Gamemode tab.",
+      "description": "How far an early input may be held back in ship. Ship has momentum, so small delays are enough and big ones feel laggy. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in the mod's Gamemode tab.",
       "default": 4,
       "min": 0,
       "max": 120
@@ -35,7 +35,7 @@
     "delay-ball": {
       "type": "int",
       "name": "Ball: max delay (ticks)",
-      "description": "How far an early input may be held back in ball. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in Synca's Gamemode tab.",
+      "description": "How far an early input may be held back in ball. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in the mod's Gamemode tab.",
       "default": 24,
       "min": 0,
       "max": 120
@@ -43,7 +43,7 @@
     "delay-ufo": {
       "type": "int",
       "name": "UFO: max delay (ticks)",
-      "description": "How far an early input may be held back in UFO. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in Synca's Gamemode tab.",
+      "description": "How far an early input may be held back in UFO. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in the mod's Gamemode tab.",
       "default": 16,
       "min": 0,
       "max": 120
@@ -51,7 +51,7 @@
     "delay-wave": {
       "type": "int",
       "name": "Wave: max delay (ticks)",
-      "description": "How far an early input may be held back in wave. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in Synca's Gamemode tab.",
+      "description": "How far an early input may be held back in wave. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in the mod's Gamemode tab.",
       "default": 12,
       "min": 0,
       "max": 120
@@ -59,7 +59,7 @@
     "delay-robot": {
       "type": "int",
       "name": "Robot: max delay (ticks)",
-      "description": "How far an early input may be held back in robot. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in Synca's Gamemode tab.",
+      "description": "How far an early input may be held back in robot. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in the mod's Gamemode tab.",
       "default": 24,
       "min": 0,
       "max": 120
@@ -67,7 +67,7 @@
     "delay-spider": {
       "type": "int",
       "name": "Spider: max delay (ticks)",
-      "description": "How far an early input may be held back in spider. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in Synca's Gamemode tab.",
+      "description": "How far an early input may be held back in spider. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in the mod's Gamemode tab.",
       "default": 16,
       "min": 0,
       "max": 120
@@ -75,7 +75,7 @@
     "delay-swing": {
       "type": "int",
       "name": "Swing: max delay (ticks)",
-      "description": "How far an early input may be held back in swing. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in Synca's Gamemode tab.",
+      "description": "How far an early input may be held back in swing. 0 turns the buffer off for this mode. Used by the Custom stage. 4 ticks = 1 frame at 60 fps. Also editable in the mod's Gamemode tab.",
       "default": 16,
       "min": 0,
       "max": 120
@@ -180,10 +180,10 @@
     "orb-align-ticks": {
       "type": "int",
       "name": "Orb alignment: max delay (ticks)",
-      "description": "How early a press may be and still be moved onto the orb. 16 ticks = 4 frames at 60fps.",
+      "description": "How early a press may be and still be moved onto the orb, for every orb without a window of its own. 16 ticks = 4 frames at 60fps, 240 = one second.",
       "default": 16,
       "min": 1,
-      "max": 120
+      "max": 240
     },
     "wave-v46": {
       "type": "bool",
@@ -218,7 +218,7 @@
     "level-memory": {
       "type": "bool",
       "name": "Level memory (learns from your runs)",
-      "description": "Remembers, per level and per spot, which delays worked, where saves ended in deaths and where you keep dying. After two failed saves, Sora automatically leaves inputs alone there until successful runs outweigh the failures. Delays that worked before are tried first; orange dots in the path view mark spots where you die a lot. F11 forgets the current level.",
+      "description": "Remembers, per level and per spot, which delays worked, where saves ended in deaths and where you keep dying. After two failed saves, the mod automatically leaves inputs alone there until successful runs outweigh the failures. Delays that worked before are tried first; orange dots in the path view mark spots where you die a lot. F11 forgets the current level.",
       "default": true
     },
     "predict-through-portals": {
@@ -262,7 +262,7 @@
     "orb-timing": {
       "type": "bool",
       "name": "Orb timing",
-      "description": "For orbs that only work at a specific moment inside them: a press already inside an orb that would crash is moved 1-6 ticks later in the orb if that survives, the orb timing that worked at a spot before is tried first, and predictions also try clicking later orbs 3 and 6 ticks into them.",
+      "description": "For orbs that only work at a specific moment inside them: a press already inside an orb that would crash is moved 1-6 ticks later in the orb if that survives, and the orb timing that worked at a spot before is tried first.",
       "default": true
     },
     "cube-late-crash": {
@@ -282,7 +282,7 @@
     "cube-spam-cps": {
       "type": "int",
       "name": "Cube spam starts at (CPS)",
-      "description": "Cube spam method: from this many clicks per second (measured between your last presses) the method takes over. 6 = a click about every 40 ticks or faster. Slower clicking uses the normal cube look-ahead.",
+      "description": "Cube spam method: from this many clicks per second (four quick clicks in a row) the method takes over. 6 = a click about every 40 ticks or faster. Slower clicking uses the normal cube look-ahead.",
       "default": 6,
       "min": 3,
       "max": 30
@@ -319,6 +319,24 @@
       "type": "bool",
       "name": "Robust saves",
       "description": "Before a save is used, it is also tested with you slightly ahead of and behind your real position (about half a tick). Saves that only work at the exact spot are swapped for a nearby delay that survives all three, if there is one. Costs a few extra predictions per save, never per normal click.",
+      "default": true
+    },
+    "practice-fix": {
+      "type": "bool",
+      "name": "Practice fix",
+      "description": "Keeps your good clicks like a macro that is fixed in practice mode: a respawn throws away what came after the checkpoint. A click you make too early then waits for its own place on that way. It never clicks for you.",
+      "default": true
+    },
+    "pattern-lock": {
+      "type": "bool",
+      "name": "Pattern lock",
+      "description": "A press or a release you made at the same place on three tries, and lived through, is locked: one other try no longer changes what the buffer knows there, and an early click waits for its locked place. It opens again when another way lived five times, or when it killed you four times in a row. For the buffer only, it never clicks for you.",
+      "default": true
+    },
+    "wave-fast-help": {
+      "type": "bool",
+      "name": "Help fast wave clicks",
+      "description": "With the spam assist off the buffer still delays fast wave clicks (9 a second and more) to a tick that lives. Off: with the spam assist off, wave clicks that fast go to the game exactly as you make them.",
       "default": true
     },
     "best-effort-buffer": {
@@ -428,13 +446,12 @@
     "hide-watermark": {
       "type": "bool",
       "name": "Hide watermark",
-      "description": "Hides the 'Synca | stage' label at the bottom-left of levels. It still shows while a custom Physics TPS is active, and the AUTO INPUTS ON tag is not affected.",
+      "description": "Hides the 'the mod | stage' label at the bottom-left of levels. It still shows while a custom Physics TPS is active, and the AUTO INPUTS ON tag is not affected.",
       "default": false
     },
-    "social-github": { "type": "string", "name": "Socials: GitHub link", "description": "Shown on the last welcome slide.", "default": "https://github.com/qdev139/Synca-Input-Buffer" },
-    "social-youtube": { "type": "string", "name": "Socials: YouTube link", "description": "Shown on the last welcome slide.", "default": "https://www.youtube.com/@Synca-n9b" },
-    "social-tiktok": { "type": "string", "name": "Socials: TikTok link", "description": "Shown on the last welcome slide.", "default": "https://www.tiktok.com/@synca08" },
-    "social-discord": { "type": "string", "name": "Socials: Discord link", "description": "Shown on the last welcome slide.", "default": "https://discord.gg/GnCNT2uCZZ" },
+    "social-github": { "type": "string", "name": "Socials: GitHub link", "description": "Opens from the bar of the menu.", "default": "https://github.com/qdev139/Synca-Input-Buffer" },
+    "social-tiktok": { "type": "string", "name": "Socials: TikTok link", "description": "Opens from the bar of the menu.", "default": "https://www.tiktok.com/@synca08" },
+    "social-discord": { "type": "string", "name": "Socials: Discord link", "description": "Opens from the bar of the menu.", "default": "https://discord.gg/GnCNT2uCZZ" },
     "performance-mode": {
       "type": "bool",
       "name": "Performance mode",
@@ -466,16 +483,14 @@
     "bind-stage": {
       "type": "keybind",
       "name": "Key: change stage",
-      "description": "Works inside a level. Change it here or in Synca's Keybinds tab.",
+      "description": "Works inside a level. Has a key only when you set one (here or in the mod's Keybinds tab).",
       "category": "gameplay",
-      "default": [
-        "Six"
-      ]
+      "default": []
     },
     "bind-menu": {
       "type": "keybind",
       "name": "Key: open menu",
-      "description": "Opens the Synca menu from any game scene. Inside a level it pauses first. Rebind in Synca's Keybinds tab.",
+      "description": "Opens the menu from any game scene. Inside a level it pauses first. Rebind in the mod's Keybinds tab.",
       "category": "gameplay",
       "default": [
         "Seven"
@@ -484,7 +499,7 @@
     "bind-export": {
       "type": "keybind",
       "name": "Key: copy console log",
-      "description": "Works inside a level. Change it here or in Synca's Keybinds tab.",
+      "description": "Works inside a level. Has a key only when you set one (here or in the mod's Keybinds tab).",
       "category": "gameplay",
       "default": [
         "F8"
@@ -493,34 +508,21 @@
     "bind-console": {
       "type": "keybind",
       "name": "Key: show / hide console",
-      "description": "Works inside a level. Change it here or in Synca's Keybinds tab.",
+      "description": "Works inside a level. Has a key only when you set one (here or in the mod's Keybinds tab).",
       "category": "gameplay",
-      "default": [
-        "F9"
-      ]
-    },
-    "bind-path": {
-      "type": "keybind",
-      "name": "Key: path view",
-      "description": "Works inside a level. Change it here or in Synca's Keybinds tab.",
-      "category": "gameplay",
-      "default": [
-        "F10"
-      ]
+      "default": []
     },
     "bind-forget": {
       "type": "keybind",
       "name": "Key: forget this level",
-      "description": "Works inside a level. Change it here or in Synca's Keybinds tab.",
+      "description": "Works inside a level. Has a key only when you set one (here or in the mod's Keybinds tab).",
       "category": "gameplay",
-      "default": [
-        "F11"
-      ]
+      "default": []
     },
     "bind-toggle": {
       "type": "keybind",
       "name": "Key: buffer on / off",
-      "description": "Switches the buffer off, and back to the stage you were on. Works inside a level. Change it here or in Synca's Keybinds tab.",
+      "description": "Switches the buffer off, and back to the stage you were on. Works inside a level. Has a key only when you set one (here or in the mod's Keybinds tab).",
       "category": "gameplay",
       "default": [
         "F6"
@@ -529,28 +531,33 @@
     "bind-panic": {
       "type": "keybind",
       "name": "Key: panic (raw input)",
-      "description": "Buffer off right now and waiting inputs are sent. It never turns itself back on. Works inside a level. Change it here or in Synca's Keybinds tab.",
+      "description": "Buffer off right now and waiting inputs are sent. It never turns itself back on. Works inside a level. Has a key only when you set one (here or in the mod's Keybinds tab).",
       "category": "gameplay",
-      "default": [
-        "F7"
-      ]
+      "default": []
     },
     "bind-wave-direct": {
       "type": "keybind",
       "name": "Key: wave direct input",
-      "description": "Toggle raw wave inputs that bypass buffering while you are in wave. This does not generate clicks or automate spam. Rebind in Synca's Keybinds tab.",
+      "description": "Your wave clicks go to the game as they are, without the buffer. The spam assist still works when it is on. Stays on until you press it again or close the game. Rebind in the mod's Keybinds tab.",
       "category": "gameplay",
-      "default": [
-        "Five"
-      ]
+      "default": []
     },
     "bind-macro-window": {
       "type": "keybind",
       "name": "Key: macro window",
-      "description": "Opens the Synca macro window anywhere (record, play, load, the click guide, the frame stepper). Inside a level it pauses first.",
+      "description": "Opens the macro window anywhere (record, play, load, the click guide, the frame stepper). Inside a level it pauses first.",
       "category": "gameplay",
       "default": [
         "F3"
+      ]
+    },
+    "bind-clip-record": {
+      "type": "keybind",
+      "name": "Key: record a video (start / stop)",
+      "description": "Click Sync: press it, open a level and play; press it again and the video is made, with every click where the game took it.",
+      "category": "gameplay",
+      "default": [
+        "Eight"
       ]
     },
     "bind-macro-record": {
@@ -558,36 +565,21 @@
       "name": "Key: record macro (start / stop)",
       "description": "Starts recording a macro, or stops and saves it.",
       "category": "gameplay",
-      "default": [
-        "F4"
-      ]
+      "default": []
     },
     "bind-macro-play": {
       "type": "keybind",
       "name": "Key: play macro (start / stop)",
       "description": "Plays the loaded macro, or stops it. Your own clicks are ignored while a macro plays.",
       "category": "gameplay",
-      "default": [
-        "F5"
-      ]
+      "default": []
     },
     "bind-macro-editor": {
       "type": "keybind",
       "name": "Key: macro editor",
       "description": "Opens the macro path editor (the macro's path, its clicks, the orbs and portals; the ghost runs again after every edit; AutoFix). Inside a level.",
       "category": "gameplay",
-      "default": [
-        "F2"
-      ]
-    },
-    "bind-macro-pause-buttons": {
-      "type": "keybind",
-      "name": "Key: show / hide the pause-menu macro buttons",
-      "description": "Hides or shows the MACRO and EDITOR buttons at the right edge of the gameplay pause menu.",
-      "category": "gameplay",
-      "default": [
-        "["
-      ]
+      "default": []
     },
     "bind-macro-stepper": {
       "type": "keybind",
@@ -621,114 +613,7 @@
       "name": "Key: frame stepper, five steps",
       "description": "With the frame stepper on: five physics steps forward.",
       "category": "gameplay",
-      "default": [
-        "Shift+V"
-      ]
-    },
-    "cps-profile": {
-      "type": "bool",
-      "name": "Spam profile by CPS",
-      "description": "The wave assist measures how fast you click. At or above the trigger it uses the spam settings below (a longer look and a bigger max correction) instead of the normal ones, and goes back when you slow down.",
-      "default": true
-    },
-    "cps-trigger": {
-      "type": "int",
-      "name": "Spam profile: trigger CPS",
-      "description": "Your clicks per second (measured over your last 4 presses) at which the spam profile starts.",
-      "default": 10,
-      "min": 4,
-      "max": 30
-    },
-    "cps-max-delay": {
-      "type": "int",
-      "name": "Spam profile: max correction (ticks)",
-      "description": "How long an edge may wait while you spam. 4 ticks = 1 frame at 60 fps.",
-      "default": 12,
-      "min": 1,
-      "max": 64
-    },
-    "cps-look": {
-      "type": "int",
-      "name": "Spam profile: wave look (ticks)",
-      "description": "The look the wave assist uses while you spam.",
-      "default": 16,
-      "min": 4,
-      "max": 64
-    },
-    "alt-steady-pct": {
-      "type": "int",
-      "name": "Wave assist: steady spam counts from (%)",
-      "description": "Consistency spam. When your last 4 presses are evenly spaced (the biggest gap is less than a third longer than the smallest) it is a spam, not a person reacting, so the wave assist takes over from this percentage of the take-over speed instead of the full speed. 65 with a take-over of 8 CPS = from 5.2 CPS. 100 = off (always the full speed).",
-      "default": 65,
-      "min": 30,
-      "max": 100
-    },
-    "alt-spam-cps": {
-      "type": "int",
-      "name": "Wave assist: take over from (CPS)",
-      "description": "The wave alternate assist (Simple mode and Path follow) only takes over while your clicks reach this many per second (measured over your last 4 presses). Below it, the normal input buffer works exactly as usual, so you can play normally. It lets go again when you drop under 60% of this.",
-      "default": 8,
-      "min": 1,
-      "max": 40
-    },
-    "path-follow-ball": {
-      "type": "bool",
-      "name": "Path follow: ball (copter) - experimental",
-      "description": "Lets Path follow plan the ball like the spider and the UFO, tap by tap: while you spam the ball (a copter like Anathema's), the hidden ghost finds the next few flips that stay clear of the walls and your own taps fire them in order. Off by default because it is new and untested on real levels. Needs the Alternate assist, the Ball switch in Supported modes, and Practice or 'Allow assists in normal runs'.",
-      "default": false
-    },
-    "follow-strict-kind": {
-
-      "type": "bool",
-      "name": "Path follow: only matching edges",
-      "description": "Off (default): every press AND release of yours can become the next flip of the route, whatever kind it is, so random spam with both hands is all useful. On: a press can only become a hold flip and a release only a release flip; the other kind is dropped.",
-      "default": false
-    },
-    "rhythm-cps-min": {
-      "type": "int",
-      "name": "Wave spam: slowest (CPS)",
-      "description": "NOT USED ANY MORE: the band is now chosen with Wave spam: CPS band (low edge).",
-      "default": 15,
-      "min": 15,
-      "max": 18
-    },
-    "rhythm-cps-max": {
-      "type": "int",
-      "name": "Wave spam: fastest (CPS)",
-      "description": "NOT USED ANY MORE: the band is now chosen with Wave spam: CPS band (low edge).",
-      "default": 18,
-      "min": 15,
-      "max": 18
-    },
-    "rhythm-drift": {
-      "type": "int",
-      "name": "Wave spam: drift up and down (ticks)",
-      "description": "How far the 15-18 CPS zigzag may wander up and down through the corridor. The click rate stays the same; the holds get longer for a while (the wave drifts up), then the releases do (it drifts down), in a swing of about 4 clicks. 0 = a flat steady zigzag on one line (the straight fast up-down buzzing that kills you in Mesmerized). Used wherever there are about 10 ticks of room to drift in. Higher = a bigger swing, up to half of each hold.",
-      "default": 6,
-      "min": 0,
-      "max": 12
-    },
-    "rhythm-fallback-room": {
-      "type": "int",
-      "name": "Wave spam: full route in gaps up to (ticks)",
-      "description": "When no steady zigzag fits and the gap is this tight (ticks of room between the two walls), the full route is used instead, because spam sections like USKC or Mesmerized at speed cannot be passed with a steady zigzag. Wider gaps than this: Path follow lets go and your own spam plays. 0 = never use the full route (only steady zigzags, which leaves tight gaps unassisted).",
-      "default": 24,
-      "min": 0,
-      "max": 80
-    },
-    "rhythm-follow-me": {
-      "type": "bool",
-      "name": "Wave spam: follow my CPS (the path corrects my clicks)",
-      "description": "You spam at the rate you like and the assist plans its path at THAT rate (15 clicks per second at the least, never above the CPS cap) and corrects your clicks onto it, instead of the path dictating a rate and your clicks having to match it. The rate of the running route is kept while you stay within 1 CPS of it, so it does not wander. Off = the path spams in the fixed CPS band below.",
-      "default": true
-    },
-    "rhythm-band": {
-      "type": "int",
-      "name": "Wave spam: CPS band (low edge, 0 = follow my CPS)",
-      "description": "Used when Follow my CPS is off (0 also means follow my CPS). One fixed band the path spams in: 15 = 15 to 16 CPS, 16 = 16 to 17, ... 20 = 20 to 21 (about the most a human can click). Your own clicks have to keep up with a fixed band. Only a very steady slow spam of 5 to 10 CPS (the consistency part of Grief) is followed at your own rate.",
-      "default": 0,
-      "min": 0,
-      "max": 20
+      "default": []
     },
     "click-lexicon": {
       "type": "bool",
@@ -742,86 +627,11 @@
       "description": "A press on a platform with nothing in front but the edge (or a spike hanging over it, like the Slaughterhouse 31 % jump) is a ledge jump: the jump that works is in the last tick or two before the edge. With this on, such a press may be held up to the edge (up to 12 frames, even past your buffer window) and the last ticks are searched first. Needs the click catalogue.",
       "default": true
     },
-    "path-trajectory": {
-      "type": "bool",
-      "name": "Path view: light trajectory",
-      "description": "The path view shows two short lines like Mega Hack's trajectory: what happens if you click now (green, red if it dies) and if you do nothing (white), each with a red cross where it would die. One line is worked out per refresh and each is only as long as about 4 ms of ghost, so it never freezes the game. Off = the old route planner (heavier, shows several clicks).",
-      "default": true
-    },
     "click-fp-care": {
       "type": "bool",
       "name": "Frame-perfect care",
       "description": "After a save, the safe window around it is measured (a few extra ghost runs). The log then says what the timing was: a 240 fps frame perfect (1 tick), a 120 fps one (2 ticks), a 60 fps one (3-4 ticks) or a tight timing, and the CLICK LIST counts them. Turn it off on a slow phone to save those runs.",
       "default": true
-    },
-    "rhythm-strict": {
-      "type": "bool",
-      "name": "Wave spam: strict in tight corridors",
-      "description": "In a tight corridor (see the room setting below) that needs fast spam, the wave assist only takes over when your own clicks reach about 80 percent of the CPS band you chose, or the least the corridor needs (about 120 divided by its room in ticks), whichever is lower. Slower than that, the input stays yours: no big, slow zigzag planned around your clicks, so the spam has to be real (15 to 16 CPS or more). Wide corridors and the very steady slow spam of Grief (5 to 10 CPS) keep their help. Turn it off to get the old carrying back.",
-      "default": true
-    },
-    "rhythm-strict-room": {
-      "type": "int",
-      "name": "Wave spam: strict corridor room (ticks)",
-      "description": "Strict spam only looks at corridors with at most this much room between the two walls (ticks, up and down together), and then only blocks when the corridor needs more clicks per second than you give. 30 covers the diagonal spam corridors of USKC; raise it to be strict in wider ones too.",
-      "default": 30,
-      "min": 6,
-      "max": 80
-    },
-    "rhythm-wide-room": {
-      "type": "int",
-      "name": "Wave spam: full route in wide gaps up to (ticks)",
-      "description": "The full route (any pattern of flips, double clicks included) is also searched in gaps up to this much room, when no steady zigzag fits. Wider than the tight-gap limit above, for parts like the double clicks of USKC at 66%. In a wide gap it keeps away from the walls and hazards (see Stay off the walls) and is only followed when it does not graze one. Costs more search time in wide gaps. Never smaller than the tight-gap limit; 0 = off.",
-      "default": 64,
-      "min": 0,
-      "max": 120
-    },
-    "rhythm-cps-cap": {
-      "type": "int",
-      "name": "Wave spam: fastest CPS the assist plays (cap)",
-      "description": "The assist never plans a click rate above this. The steady zigzag stays at or under it and no route flips the same way twice within 240 divided by this many ticks (16 = no two presses closer than 15 ticks). It only limits what the ASSIST plays: your own clicks are never slowed down. A corridor that needs more than this is left to the normal assist. 21 = no cap (the old 15 to 21 range).",
-      "default": 16,
-      "min": 8,
-      "max": 21
-    },
-    "rhythm-wall-comfort": {
-      "type": "int",
-      "name": "Wave spam: stay off the walls (ticks)",
-      "description": "In wide gaps the wave stays about this many ticks away from the floor, the ceiling and the hazards instead of riding along them: the full route turns this early, the steady zigzag walks toward the middle of the gap, and a route that still passes closer than about half of this (3 to 8 units) to a hazard or a wall, and closer than the wave is right now, is not followed (a wave that already sits near the floor is helped away from it). 4 ticks is about 5 units. Tight gaps are not affected. 0 = off (the old behaviour: turn 3 or 4 ticks before the wall).",
-      "default": 16,
-      "min": 0,
-      "max": 30
-    },
-    "rhythm-room-limit": {
-      "type": "int",
-      "name": "Wave spam: room limit (ticks)",
-      "description": "How much room the wave has between the two walls, counted in physics ticks (up and down together). At or under this the steady zigzag is tried (in gaps wider than about 36 it also walks toward the middle of the gap); above it Path follow lets go. Faster speeds and the mini wave give fewer ticks for the same gap. 4 ticks = 1 frame at 60 fps.",
-      "default": 40,
-      "min": 6,
-      "max": 80
-    },
-    "follow-min-gap": {
-
-      "type": "int",
-      "name": "Path follow: fastest flip (ticks)",
-      "description": "The fewest ticks between two flips of the route. Lower lets the route go up and down faster (mini wave in a tight spam needs 2 or 3), higher keeps it calmer. 4 ticks = 1 frame at 60 fps.",
-      "default": 3,
-      "min": 2,
-      "max": 8
-    },
-    "human-min-gap": {
-      "type": "int",
-      "name": "Human limit: fastest click of yours (ticks)",
-      "description": "The fewest ticks the assist may assume between two edges (a press or a release) of YOURS. 5 ticks = 21 ms = about 24 clicks a second, the most a person can do. A route that needs a faster flip than this is a route nobody can click, so it is not counted as a way out, not planned and not followed. Lower it only if you really click faster (or use a macro).",
-      "default": 5,
-      "min": 2,
-      "max": 12
-    },
-    "follow-release-free": {
-      "type": "bool",
-      "name": "Path follow: releases follow your presses",
-      "description": "Only your presses are needed: every release flip of the route is delivered by itself right after its press, so you only have to keep pressing (the same idea as Wave auto-release). Off = every flip needs one of your own edges, a press or a release. Needs Practice or 'Allow in normal runs' like all of Path follow.",
-      "default": false
     },
     "input-filter-ticks": {
 
@@ -836,32 +646,26 @@
 
       "type": "bool",
       "name": "Menu music",
-      "description": "The Synca menu fades the game's menu music out and its own music in (and back when you close it). Never inside a level.",
+      "description": "The menu fades the game's menu music out and its own music in (and back when you close it). Never inside a level.",
       "default": true
     },
     "language": {
       "type": "string",
       "name": "Language",
-      "description": "The language of the Synca menu (18 languages). Picked from your system language the first time; change it here or in the LANGUAGE tab of the Synca menu. Translations are files in the mod's resources (lang-<code>.txt); a text missing in a language is shown in English. The long help pages, the changelog and the log stay in English.",
+      "description": "The language of the menu (18 languages). Picked from your system language the first time; change it here or in the LANGUAGE tab of the menu. Translations are files in the mod's resources (lang-<code>.txt); a text missing in a language is shown in English. The long help pages, the changelog and the log stay in English.",
       "default": "Auto",
       "one-of": ["Auto", "English", "Russian", "Spanish", "Polish", "German", "Portuguese (Brazil)", "French", "Spanish (Latin America)", "Finnish", "Czech", "Ukrainian", "Turkish", "Swedish", "Italian", "Dutch", "Norwegian", "Danish", "Romanian"]
-    },
-    "skip-intro": {
-      "type": "bool",
-      "name": "Skip the startup and lightning intro",
-      "description": "No intro animation when the game starts and no lightning intro before the Synca menu (also for people who prefer less motion). You can also tap the screen to skip it.",
-      "default": false
     },
     "online-configs-url": {
       "type": "string",
       "name": "Online configs: server address",
-      "description": "The address of the server the CONFIGS window (topbar of the Synca menu, EXPLORE tab) talks to, for example https://synca-configs.yourname.workers.dev. Set up once with server/README.md (one free Cloudflare Worker). Also editable at the bottom of the EXPLORE tab. Empty = the online list is off, saving and loading configs on this PC still works.",
+      "description": "The address of the server the CONFIGS window (topbar of the menu, EXPLORE tab) talks to, for example https://synca-configs.yourname.workers.dev. Set up once with server/README.md (one free Cloudflare Worker). Also editable at the bottom of the EXPLORE tab. Empty = the online list is off, saving and loading configs on this PC still works.",
       "default": ""
     },
     "menu-music-volume": {
       "type": "int",
       "name": "Menu music volume",
-      "description": "How loud Synca's menu music is (0 mutes it).",
+      "description": "How loud the mod's menu music is (0 mutes it).",
       "default": 85,
       "min": 0,
       "max": 100
@@ -874,11 +678,11 @@
     },
     "orb-ticks-yellow": {
       "type": "int",
-      "name": "Orb timing: Yellow (ticks)",
-      "description": "Extra ticks before the prediction clicks this ring. 0 uses the automatic timing search; 4 ticks = 1 frame at 60 fps.",
+      "name": "Orb window: Yellow (ticks)",
+      "description": "How early you may click this orb: the press waits up to this long and goes out when you touch it. 0 = the shared orb window. 4 ticks = 1 frame at 60 fps, 240 = one second.",
       "default": 0,
       "min": 0,
-      "max": 120,
+      "max": 240,
       "control": {
         "slider": true,
         "slider-step": 1,
@@ -890,11 +694,11 @@
     },
     "orb-ticks-pink": {
       "type": "int",
-      "name": "Orb timing: Pink (ticks)",
-      "description": "Extra ticks before the prediction clicks this ring. 0 uses the automatic timing search; 4 ticks = 1 frame at 60 fps.",
+      "name": "Orb window: Pink (ticks)",
+      "description": "How early you may click this orb: the press waits up to this long and goes out when you touch it. 0 = the shared orb window. 4 ticks = 1 frame at 60 fps, 240 = one second.",
       "default": 0,
       "min": 0,
-      "max": 120,
+      "max": 240,
       "control": {
         "slider": true,
         "slider-step": 1,
@@ -906,11 +710,11 @@
     },
     "orb-ticks-blue": {
       "type": "int",
-      "name": "Orb timing: Blue / gravity (ticks)",
-      "description": "Extra ticks before the prediction clicks this ring. 0 uses the automatic timing search; 4 ticks = 1 frame at 60 fps.",
+      "name": "Orb window: Blue / gravity (ticks)",
+      "description": "How early you may click this orb: the press waits up to this long and goes out when you touch it. 0 = the shared orb window. 4 ticks = 1 frame at 60 fps, 240 = one second.",
       "default": 0,
       "min": 0,
-      "max": 120,
+      "max": 240,
       "control": {
         "slider": true,
         "slider-step": 1,
@@ -922,11 +726,11 @@
     },
     "orb-ticks-red": {
       "type": "int",
-      "name": "Orb timing: Red (ticks)",
-      "description": "Extra ticks before the prediction clicks this ring. 0 uses the automatic timing search; 4 ticks = 1 frame at 60 fps.",
+      "name": "Orb window: Red (ticks)",
+      "description": "How early you may click this orb: the press waits up to this long and goes out when you touch it. 0 = the shared orb window. 4 ticks = 1 frame at 60 fps, 240 = one second.",
       "default": 0,
       "min": 0,
-      "max": 120,
+      "max": 240,
       "control": {
         "slider": true,
         "slider-step": 1,
@@ -938,11 +742,11 @@
     },
     "orb-ticks-black": {
       "type": "int",
-      "name": "Orb timing: Black / drop (ticks)",
-      "description": "Extra ticks before the prediction clicks this ring. 0 uses the automatic timing search; 4 ticks = 1 frame at 60 fps.",
+      "name": "Orb window: Black / drop (ticks)",
+      "description": "How early you may click this orb: the press waits up to this long and goes out when you touch it. 0 = the shared orb window. 4 ticks = 1 frame at 60 fps, 240 = one second.",
       "default": 0,
       "min": 0,
-      "max": 120,
+      "max": 240,
       "control": {
         "slider": true,
         "slider-step": 1,
@@ -954,11 +758,11 @@
     },
     "orb-ticks-green": {
       "type": "int",
-      "name": "Orb timing: Green (ticks)",
-      "description": "Extra ticks before the prediction clicks this ring. 0 uses the automatic timing search; 4 ticks = 1 frame at 60 fps.",
+      "name": "Orb window: Green (ticks)",
+      "description": "How early you may click this orb: the press waits up to this long and goes out when you touch it. 0 = the shared orb window. 4 ticks = 1 frame at 60 fps, 240 = one second.",
       "default": 0,
       "min": 0,
-      "max": 120,
+      "max": 240,
       "control": {
         "slider": true,
         "slider-step": 1,
@@ -970,11 +774,11 @@
     },
     "orb-ticks-spider": {
       "type": "int",
-      "name": "Orb timing: Spider (ticks)",
-      "description": "Extra ticks before the prediction clicks this ring. 0 uses the automatic timing search; 4 ticks = 1 frame at 60 fps.",
+      "name": "Orb window: Spider (ticks)",
+      "description": "How early you may click this orb: the press waits up to this long and goes out when you touch it. 0 = the shared orb window. 4 ticks = 1 frame at 60 fps, 240 = one second.",
       "default": 0,
       "min": 0,
-      "max": 120,
+      "max": 240,
       "control": {
         "slider": true,
         "slider-step": 1,
@@ -986,11 +790,11 @@
     },
     "orb-ticks-dash-green": {
       "type": "int",
-      "name": "Orb timing: Green dash (ticks)",
-      "description": "Extra ticks before the prediction clicks this ring. 0 uses the automatic timing search; 4 ticks = 1 frame at 60 fps.",
+      "name": "Orb window: Green dash (ticks)",
+      "description": "How early you may click this orb: the press waits up to this long and goes out when you touch it. 0 = the shared orb window. 4 ticks = 1 frame at 60 fps, 240 = one second.",
       "default": 0,
       "min": 0,
-      "max": 120,
+      "max": 240,
       "control": {
         "slider": true,
         "slider-step": 1,
@@ -1002,11 +806,11 @@
     },
     "orb-ticks-dash-pink": {
       "type": "int",
-      "name": "Orb timing: Pink dash (ticks)",
-      "description": "Extra ticks before the prediction clicks this ring. 0 uses the automatic timing search; 4 ticks = 1 frame at 60 fps.",
+      "name": "Orb window: Pink dash (ticks)",
+      "description": "How early you may click this orb: the press waits up to this long and goes out when you touch it. 0 = the shared orb window. 4 ticks = 1 frame at 60 fps, 240 = one second.",
       "default": 0,
       "min": 0,
-      "max": 120,
+      "max": 240,
       "control": {
         "slider": true,
         "slider-step": 1,
@@ -1019,13 +823,13 @@
     "orb-ticks-linked": {
       "type": "bool",
       "name": "Link orb tick values",
-      "description": "When enabled, changing any orb tick in Synca's Orb Timing tab updates all orb types together. The Link all button copies Yellow to every orb first.",
+      "description": "When enabled, changing any orb tick in the mod's Orb Timing tab updates all orb types together. The Link all button copies Yellow to every orb first.",
       "default": false
     },
     "wave-release-window": {
       "type": "int",
       "name": "Wave release ticks",
-      "description": "How many ticks Synca may hold back one of YOUR releases in the wave (plain buffer only). 0 = same as the Wave delay. This only moves a release you made yourself, nothing is ever released for you.",
+      "description": "How many ticks the mod may hold back one of YOUR releases in the wave (plain buffer only). 0 = same as the Wave delay. This only moves a release you made yourself, nothing is ever released for you.",
       "default": 0,
       "min": 0,
       "max": 64
@@ -1033,7 +837,7 @@
     "robot-release-window": {
       "type": "int",
       "name": "Robot release ticks",
-      "description": "How many ticks Synca may hold back one of YOUR releases as the robot, so a too-early let-go still reaches the jump height the path needs. 0 = same as the Robot delay. Nothing is ever released for you.",
+      "description": "How many ticks the mod may hold back one of YOUR releases as the robot, so a too-early let-go still reaches the jump height the path needs. 0 = same as the Robot delay. Nothing is ever released for you.",
       "default": 24,
       "min": 0,
       "max": 64
@@ -1041,7 +845,7 @@
     "dash-release-window": {
       "type": "int",
       "name": "Dash release ticks",
-      "description": "How many ticks Synca may hold back one of YOUR releases while dashing. 0 = same as the delay of the current mode. Nothing is ever released for you.",
+      "description": "How many ticks the mod may hold back one of YOUR releases while dashing. 0 = same as the delay of the current mode. Nothing is ever released for you.",
       "default": 0,
       "min": 0,
       "max": 64
@@ -1057,13 +861,11 @@
       "resources/synca-*.png"
     ],
     "files": [
-      "resources/synca-*.ogg",
       "resources/fxart-*.png",
-      "resources/synca-*.wav",
+      "resources/synca-*.wav", "resources/synca-*.mp3", "resources/synca-*.mp4",
       "resources/synca-*.bin",
       "resources/OFL-Exo2.txt",
       "resources/lang-*.txt",
-      "resources/synca-clicksync.exe",
 			"resources/synca-*.jpg"
     ],
     "fonts": {

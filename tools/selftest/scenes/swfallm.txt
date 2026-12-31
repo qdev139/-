@@ -1,0 +1,5 @@
+start 7 0 1 30 900
+end 420
+clicks 1
+holds 6
+plan 250 256

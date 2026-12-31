@@ -1,8 +1,8 @@
-# Sora
+# でいびっど
 
-Sora checks every press and release against a hidden "ghost" copy of your icon before the game sees it. If the input right now would get you killed but a few ticks later would not, it is delayed by exactly that long. Otherwise it passes through untouched.
+The mod checks every press and release against a hidden "ghost" copy of your icon before the game sees it. If the input right now would get you killed but a few ticks later would not, it is delayed by exactly that long. Otherwise it passes through untouched.
 
-> **Assist tool.** Sora adjusts the timing of inputs you make. Do not use it for records, leaderboards or submissions where assists are not allowed.
+> **Assist tool.** The mod adjusts the timing of inputs you make. Do not use it for records, leaderboards or submissions where assists are not allowed.
 
 ## Tabs
 Basic, Smart, Visuals, Gamemodes, Orbs, Keybinds, All, **Path** (route view), **Assist** (alternate assist tuning), **Straight fly** (gap centering and ship guard), Studio and **Fun** (20 optional extras). The tab list scrolls.
@@ -16,7 +16,7 @@ Basic, Smart, Visuals, Gamemodes, Orbs, Keybinds, All, **Path** (route view), **
 - **Assists** (Studio tab): predict moving hazards (switches on by itself when the level scan finds movers), Path follow and the ship guard. They work in Practice, or with "Allow assists in normal runs" (the AUTO INPUTS ON tag then shows). Wave, robot and dash auto-release and auto-click were removed in v1.31.0.
 - **Even zigzag**: each edge waits just long enough that the phases keep the length your rhythm has, so the spam comes out even instead of "ziiig zag".
 - **Two-edge planning**: when no single delay saves an edge, the assist also tries delaying the next edge, and applies the first delay of the pair that survives.
-- **Level scan** (retries until the level's objects exist, with a RESCAN button in the Studio tab): when a level loads, Sora counts its objects and move / toggle triggers in small slices (no hitch, even on huge levels). A level with move triggers switches on moving-hazard prediction, and the solids and hazards near you are watched so their motion is known in time.
+- **Level scan** (retries until the level's objects exist, with a RESCAN button in the Studio tab): when a level loads, the mod counts its objects and move / toggle triggers in small slices (no hitch, even on huge levels). A level with move triggers switches on moving-hazard prediction, and the solids and hazards near you are watched so their motion is known in time.
 - **Gamemode timeline**: the level scan reads every portal and lists the level as stretches ("41%  WAVE 3x mini (busy)"), shows where you die most, and can show the next gamemode while you play ("NEXT: WAVE 3x in 1.2s").
 - **Trajectory view**: where you end up if you keep your input, plus the route of the last delayed click.
 - **Portal prediction** for speed, size, gravity and mode portals; anything it cannot predict ends the prediction instead of guessing.
@@ -25,8 +25,10 @@ Basic, Smart, Visuals, Gamemodes, Orbs, Keybinds, All, **Path** (route view), **
 - **Studio tab**: colour themes, HUD positions, six preset slots, adaptive buffer and an optional performance guard.
 
 ## Notes
-- Open the menu with the key you set (default 7), from the pause menu button, or from the floating Sora button (it shows on every screen, drag it anywhere, it fades out after 3 seconds and comes back when you touch where it was).
+- Open the menu with the key you set (default 7), from the pause menu button, or from the floating the mod button (it shows on every screen, drag it anywhere, it fades out after 3 seconds and comes back when you touch where it was).
 - Tick delays are per game mode; 0 turns a mode off. 4 ticks = 1 frame at 60 FPS.
 
 ## Credits
 This started originally as a solo project but i still needed the help of claude, thanks to him i could have never done this...!
+
+The reuse of prediction ticks (v1.0.27) is based on Afterflow (github.com/prsevend/afterflow). MIT License. Copyright (c) 2026 prsevend (Afterflow). Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

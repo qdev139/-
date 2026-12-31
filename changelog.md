@@ -1,3 +1,190 @@
+## v1.0.33
+- Macro: recordings with respawns in practice mode play back exactly. They broke at the first respawn; those old recordings have to be made again.
+- Macro: Record and Play always begin at 0%. Pressed in the middle of a level, the level restarts by itself.
+- Macro: a macro made or changed in the editor no longer clicks a step early. The editor saved its path one step ahead of the game, and a macro made there without a recording ran at half its real steps. Such old macros are corrected when they are loaded; one that you recorded and then changed in the editor has to be changed and saved there again from its first changed click.
+- The path editor is new: tools in one bar under the level, the level bright and with its ground, your own icon at the playhead, one clear panel for the ghost, no labels on top of each other.
+- MAKE PATH in the editor: a path without playing the level first. The ghost flies slowly through the level and takes your button; when it dies it goes back a little and you try again.
+- A double-click in the editor puts a click there.
+- The macro window is new, with the whole macro as a strip.
+- Number boxes: the drag field has the look of the menu, with running light and a fill that shows the value.
+- The ship icon of the straight fly assist is your own ship with your cube in it.
+## v1.0.32
+- Wave: no more tiny double clicks from the practice fix and the pattern lock. While you spam, their clicks could go out one tick apart; now every stroke stays about as long as yours, unless a longer one would crash sooner. This works from your first clicks on.
+- Every gamemode: a click made in the same tick in which a waiting one goes out keeps its distance too.
+- When you spam past waiting clicks, they no longer all go out at once: the buffer catches up over your next clicks.
+- The OBS tool is gone, and with it its exe file, the click log and its menu section. RECORD A VIDEO on the CLICK SYNC page does this without another program.
+## v1.0.31
+- Spam: far fewer tiny double clicks. A click that was held back now keeps its distance from the one before it: while you spam, presses and pauses keep about 60 % of your usual length, unless waiting would kill you. This counts in every gamemode, for the normal buffer and for Safe, Aggressive and Full, and also with a very short longest wait.
+- Full in the wave clicks in an even beat, at the clicks a second you set. In a slope only the time up and the time down change.
+- Full in the ball, UFO, swing and spider holds the button about twice as long per click. It taps quicker only where nothing else gets through.
+- The input logic is built new: every gamemode has its own part, there is one fixed order of who may decide, and one place that sends the clicks. The exported console says for the last 40 clicks who decided and why.
+- Ship and UFO: a click is judged by whether there is still a way on with your next clicks where you usually make them, like the swing since v1.0.28.
+- Blocks and spikes that a toggle trigger switches on are known before they appear.
+- Cube: a jump made while you click fast is looked at up to its landing, and a landing right in front of a wall counts as a crash.
+- Orbs: when a click was held back for an orb, the button stays down until the orb is used.
+- Robot: a jump that would end just below an orb on its way is held a little longer.
+- A waiting click goes out before the last good moment is over, also when that moment was only found while it waited.
+## v1.0.30
+- Wave: the buffer looks on through teleport portals that keep your x. It used to stop at each of them, so the clicks around a lane change were timed for the wrong lane.
+- Wave: in a tight corridor your clicks and releases wait for the middle of their gap, also with the spam assist switched on, as long as you click slower than it starts at. Before, switching it on turned this off.
+- Wave: the "longest wait" of the spam assist no longer limits the normal buffer.
+- Wave: a wall with a D block in it can only be slid along at its edge. Flying into its front counts as a crash now, as in the game; the buffer used to see a way through.
+- Wave: the last click before a portal to another gamemode knows that your next click still needs its time.
+
+## v1.0.29
+- The stands under the gamemodes (Home and Spam assist) are real 3D hexagons now: walls, a light strip, rings on top. The chosen one glows, light runs round its rim and sparks rise from it.
+- Every hexagon is painted finer: bevelled sides, a groove, cut faces and a soft shine.
+- The power hexagon: light winds round it while the buffer is on, its sign glows and a band of light crosses it. Off = it goes dark and still.
+- The switches: light streams through them to the hexagon while they are on.
+- Every normal slider has the flowing light and the turning hexagon of the big hexagon dial, also the volume, the physics rate and the ones with two handles.
+- The icon that jumps from its stand into the big hexagon has its own sounds: one for the jump, one for the landing (they follow the Menu sounds setting).
+- Discord, TikTok and GitHub in the bottom bar are their plain logos, bigger, without a tile behind them.
+- YouTube is gone: the button, the setting and its picture.
+- The shine on "Open the macro panel!" stays inside the button's pointed ends.
+
+## v1.0.28
+- The prediction goes on past portals: gamemode, gravity, size, speed, dual and teleport portals, pads and teleport triggers. It uses the floor and ceiling the game sets there, and in a dual each icon has its own used orbs and pads.
+- Swing and swing ball: a timing now counts by whether there is still a way on after it, not only by how long it lives until the next flip.
+- Robot: a jump is judged with the hold you really make, and an orb on the way is taken into account. A jump you made right is not moved for a crash that comes much later.
+- Orbs: a click from the buffer on the last tick of an orb did nothing, because the game had already let go of the orb. It works now, the same as your own click.
+- Orbs: while a click waits, the search looks further ahead. The click goes out before the place where it stops working.
+- Cube: two quick clicks no longer count as spam. The short look-ahead for spam starts with the fourth quick click in a row, so a double jump is looked at to its end.
+
+## v1.0.27
+- The buffer no longer plays the same stretch of a prediction twice while it tries delays: what a click shares with the last try is reused. That leaves more time to look at other timings. The idea, and the list of player values it copies, come from the open source mod Afterflow (MIT, Copyright (c) 2026 prsevend).
+- UFO and swing: a click in the air is no longer held for your whole delay window. It waits 48 ticks at most, mostly 40.
+- Green dash orb: when the time ran out before every release was tried, the timing was written off as a death. It is now looked at again.
+
+## v1.0.26
+- New: Pattern lock (Assist, buffer settings; on by default). A press or release that you lived through three times at the same place is locked: the buffer keeps to it there, and one odd try no longer sends you another way. A lock opens again when you die right after it four times in a row, or when you do it another way five times.
+- The lock belongs to the buffer and to wave clicks. The spam assist keeps its own learning. "Forget this level" clears it.
+- The buffer learns releases on their own now. Presses and releases used to share one remembered delay.
+- OFF is really off: it stays off after a restart (it came back on by itself), picking a preset no longer turns it on, and turning it off lets go of everything at once, also while Full is flying. The input filter and the late click rescue stop too. In a level the text on the screen shows it, in practice mode as well.
+- New: Help fast wave clicks (on by default). With the spam assist off, the buffer still helps wave clicks from 9 a second on. Turn this off and those clicks go to the game exactly as you make them.
+
+## v1.0.25
+- Wave: when the quick wall check finds no way for a press or release, it no longer goes out at once. The ghost looks at it too, with your whole delay window (your wave release setting counts there).
+- Wave: the wall check now uses what moving hazards did on your earlier tries, like the ghost already did.
+- Wave: while something moves near you, a waiting click gets a new picture of the walls every tick (it could be up to 14 ticks old).
+- Hazards that speed up, slow down or turn are followed that way by the wall check, not in a straight line.
+- A hazard in the middle of a move it made on earlier tries is predicted from that recording.
+
+## v1.0.24
+- Wave: when the buffer finds no timing that lives, your release (or press) goes out at once. Before, it was held up to 10 ticks, into the slope.
+- When the game does not take a release, the icon lets go in the same tick. Before, the wave kept flying up for 3 ticks or more.
+## v1.0.23
+- Wave, death corridors: fast clicks between two walls are no longer taken for a spam and left alone. Your own click waits the few ticks to the best place between the walls. Works with the spam assist off, and never clicks for you.
+- Wave: the buffer learns more of your click pattern in a session. It knows your usual next clicks at a place (up to three) and moves a click only so that those still fit.
+- Orbs and jumps: a click that lives for a good while is no longer held past the moment where waiting makes it worse.
+- Ship, UFO, swing and wave: a click is no longer held for an orb that is still far away.
+- A click the game did not take is sent again after 1 tick instead of 3.
+## v1.0.22
+- Click Sync videos, noisy microphone: in fast spam the ends of clicks are no longer lost in the hiss.
+- Click Sync videos, noisy microphone: the hiss is taken out of the click sounds, so it no longer gets louder around every click.
+- Click Sync videos: a click the spam assist made in the middle of your own fast spam now has a sound too. What flies by itself, and the button let go when you die, stay silent.
+- Click Sync videos: fixed one click sound playing again and again when exactly 7, 14, 21 ... clear ones were found.
+## v1.0.21
+- Click Sync videos, fast spam (also with the spam assist): clicks are no longer cut off by the next one. A click that was cut short gets the end of one of your own that rang out.
+- Click Sync videos, fast spam: releases are heard. Before, a release close to a press was silent or turned down, and in spam that is nearly every one. Now it keeps its loudness and is moved a few milliseconds away from the press (16 at most).
+- Clicks outside fast spam sound as before.
+## v1.0.20
+- New: practice fix for the buffer (Buffer page). Play the level in practice mode: your clicks up to every checkpoint are kept, like a macro that is fixed in practice, and a respawn throws away the ones after it. In later runs a wave click you make too early waits for its own place on that way. Finished runs count too. It never clicks for you, and it cannot fix a late click.
+- Practice fix, cube: a jump that would die waits for its place on your way.
+- Cube: a jump that lands in front of a wall no longer counts as safe. The buffer looks for a moment that gets you past it.
+- Cube: a click made in the air and let go just before the landing is kept until you land, when nothing would jump otherwise.
+- Forget this level clears the practice fix as well.
+## v1.0.19
+- Spam assist: it no longer stops working in the wave when the key for wave direct input (5) was pressed. That key sent every wave click past the assist without a word. Now the assist works either way, and a message says when the key turns it on.
+- Keybinds: eight keys are left (menu, buffer, copy log, record a video, macro window and three for the frame stepper). All other actions have no key until you set one, under MORE KEYS. Keys you chose yourself stay. Backspace takes a key away.
+- Home: the hexagon and the slider are drawn smoothly, with energy running through the trail and sparks circling it.
+- Home: the icon you pick jumps out of the row, turns in the air and lands in the hexagon.
+- All icons are drawn new. The ship is a ship, with its cube.
+- Calibration: you play it with your Player 1 jump key instead of the mouse, in three parts like in osu: click, hold and release.
+- Late click rescue has its own tab, with new settings: early releases, a smooth move after a rescue, and how long you must live past the hit.
+- Fun: "Too early! off by 0.94 frames" or "Too late! off by 1.2 frames" after a death, from 0.01 frames up to the ticks of that gamemode.
+## v1.0.18
+- Spam assist, Full, wave: it learns now. Where the wave crashes while Full is flying is remembered per level, and the next time another way that lives is taken, earlier each time it happens again. Crashes with noclip count too. Flying through such a spot without a crash makes it forget it again.
+- "Forget" for a level clears these spots as well.
+## v1.0.17
+- Spam assist, Full, with noclip: when the wave gets inside a block it steers back to the wide way that goes on. Before, it kept the button as it was and flew up to the ceiling.
+## v1.0.16
+- Spam assist, Full: it stops as soon as you stop spamming. It knows your rhythm and gives the button back when your next click is overdue (it went on for up to a second before).
+## v1.0.15
+- Spam assist: written new. Safe only moves a click that would kill you, Aggressive keeps the wave in the middle and clicks when you are late, Full flies the spam while you click (wave, ball, UFO, spider and swing).
+- Spam assist: far less work per click, so tight gaps should no longer stutter. It looks ahead at blocks, slopes, spikes, sawblades and moving parts.
+- Spam guard: "Starts at" sets from how many clicks a second it helps, for every gamemode.
+- New Alt Assist page: every gamemode has its own settings, and Copy and Paste carry them to another one.
+- Spam assist presets: Safe, Aggressive and Full. Old setup codes still load.
+- The Path tab, the drawn path and the pattern settings are gone. The planning goes on inside.
+## v1.0.14
+- Click Sync: click sounds that belong to no click the game took (a second touch of the button, a key the game never got) are taken out. They were heard 12 to 23 ms after a clean click: the spring clicks that were left.
+- Click Sync: two clicks the game took within 25 ms of each other are heard as one, and a release that lands close to a press is softer.
+- Click Sync: a click rings out as it was recorded. v1.0.13 began to fade it after 12 ms, which sounded cut off.
+- Click Sync: where a click is taken out while you talk, your own voice goes over the hole instead of silence.
+## v1.0.13
+- Click Sync: every click in the video is now one whole, clean click of yours with a soft end. Gone are the "spring clicks" (a very short click right before the normal one: the headset's microphone delivered some clicks late, so a copy and the real one were both heard) and the little cuts after a click (hiss of the microphone that stopped at once).
+- Click Sync: a release within 14 ms of a press gets no sound of its own any more, it only spoiled the press.
+- Straight fly preview: the cube sits in the ship exactly as in the game.
+- "Hide from Geode's mod list" is on the Home page now.
+## v1.0.12
+- Click Sync: no more two or three sounds for one click. A press and a release of a real button have a different delay on the microphone; both are measured now, and a copied click never holds a second one. The release the game makes by itself when you die no longer gets a click sound.
+- Orbs: a press may wait up to 240 ticks for an orb (it was 50 at most in practice). A bug is fixed where the number on the Orbs page was used as the ghost's own click delay. Dash orbs, far orbs and orbs that move are timed much better.
+- Spam assist: it helps from two even gaps on, counts orbs among your clicks, and stays out where its help could not work.
+- Moving blocks: also known in advance in long falls and jumps.
+- Straight fly page: a preview. After each setting you change, your own ship flies a test tunnel with it, beside the same flight without the assist.
+- Fixed: a crash that could come after leaving a level.
+## v1.0.11
+- Click Sync: clicks your microphone did not really hear (its noise suppression can swallow them) were moved as silence. They now get the sound of a clear click of yours from the same recording, else one from your click pack, else a made click. Soft clicks are made louder.
+- Straight fly for the ship: in tight gaps your clicks are timed to keep you on the middle line, also through steps and curves.
+- Switch the ship for me: in a tight gap the ship flies an almost straight line at 13 clicks a second.
+- Five new settings: ship clicks a second, line height, look ahead, allowed drift, tight gap size.
+## v1.0.10
+- Hide from Geode's mod list (Themes > Interface): the entry goes at once, also while the list is open, without a gap and without moving the list.
+- ECHOES OF MEMORIA: the song starts right away (the first three minutes of the file were silent).
+- The startup animation, the welcome slides and their settings are gone.
+## v1.0.9
+- New name, new logo: a cat made of circles, drawn in a gradient of the theme's colours that moves slowly.
+- Click Sync: no spring noise and no double click any more. Clicks and releases sound at the moment the buffer sent them. The microphone runs on its own thread: starting, stopping and testing no longer freeze the game.
+- Home is a new page: the gamemode, how early you may click, a big dial round your icon and all eight gamemodes in one row. Every quick setting is still there, below.
+- Themes: a 3D ring of all 44 themes. Turn it with the mouse wheel or drag it, or pick a theme from the bar of icons under it.
+- Five new themes: EVERLASTING ETERNITY, ECHOES OF MEMORIA, DEMON SHOT, AFTERFLOW and NIGHT STAR, each with its own music.
+- Every theme has its own page change (the ocean's wave, the black hole pulling the page in ...) and its own sounds. Theme music and theme sounds can be switched off under the ring.
+- Panels: normal, liquid glass, or frosted ice with fine cracks.
+- Layouts: CLASSIC, TOWER, ORBIT and COCKPIT move the tabs, the title and the cards (Themes > Layouts).
+- The terminal in the level starts in the top right corner. Drag its head to move it (pause first, or with the mouse shown); press the head twice to send it back.
+## v1.0.8
+- Orbs: the buffer now follows the whole flight after an orb, with the gravity it leaves you in (blue and green orbs too), and picks the click that also survives your next click. It no longer waits longer just because a later click would live too.
+- Dash orbs are buffered: the press waits for the moment whose dash flies through.
+- Robot and swing / ball copter: clicks near saws are held for a shorter time and only when the wait really helps. If the calculation runs out of time, your click goes through as you made it.
+- Moving objects: the predictor now knows the exact tick a move, rotate or spawn trigger went off, follows orbs, pads and gravity portals that move, and sees structures that come in from far away. Spawn delays and elastic easing are right now.
+- Click Sync: soft clicks and releases that the microphone barely hears are searched for a second time where they must be, and placed by their exact time if they are too soft. Before, about one of six stayed where your finger was.
+- Auto-safety gate: when a waiting click gets a new plan, the gate goes by the new plan. A click that is really stuck is let go after 0.1 s.
+## v1.0.7
+- Wave: a release or a press that comes too early is now held back until the timing that works. Before, most of them were let through, because the buffer hoped you would react a few ticks before the crash.
+- The buffer learns where you make your next wave click in a level while you play, so the hold fits your own way through a part. The first time through a new part it only steps in when no usual next click would save you.
+- If your next click comes while one is still held, the hold is worked out again with your real timing, and later clicks catch up instead of staying late.
+- Slow wave clicks (below about 9 a second) belong to the buffer now, also with the spam assist switched on. Faster spam stays with the spam assist, which was not changed.
+## v1.0.6
+- Input buffer: first and last frame jumps. When your press would die, the buffer now holds it and keeps calculating while it waits, instead of giving up after one short look inside the click. It looks at the ticks right after your click and at the last ticks before the edge first.
+- Dual: a press waits for the tick that suits both icons. An icon that has already landed no longer counts against the other one.
+- The time for a click is no longer cut to a fraction of a frame at 480 fps (wave and ship are unchanged).
+- A landing only counts as safe when the icon also lives a moment after it.
+- Memory: a save is no longer blamed for a death that happens after its jump has landed.
+## v1.0.5
+- The whole menu is new: one bar with every tab at the top (it scrolls both ways), a bottom bar with music, sounds and the windows, 3D hexagons that never stop moving, and panels that turn towards your cursor.
+- Tutorial: made again, with a card that points at what it explains.
+- Animations: What's new, Online, Macro, Configs and Help fly out of their button and back into it. Switches, sliders and the hexagon slider move smoothly. If animations were off, they are switched on once.
+- Sliders: dragging one no longer scrolls the page.
+- Gamemodes: every gamemode has its hexagon, grey when it is not selected; a click bursts it into the theme's colour. Link orbs, Link modes and Releases stand at the top of the screen.
+- Manual calibration: osu style, with hexagons. Hit the middle when the outer hexagon lands on it.
+- Click Graph: this level, all levels together, and your rhythm. It shows how early each click was, your last clicks, where in the level you click and what happened before you died.
+- Themes: every background moves all the time.
+- Click Sync: press the record key (8), play, press it again: the video is made for you, and each click sound sits on the tick where the buffer let your click through. Your voice and the room can be kept. VB-CABLE is not needed any more. Windows only.
+- Terminal: it lives in the menu now, big, with All, Fixes, Errors and This level.
+- Stage Switch: drag the bands on a bar of the level; Add, Duplicate and Delete stand on the last band, up to 10.
+- Timing engine: delta-time normalization, sub-frame interpolation, the safety gate, the lag map and crash-proof runs have working code behind their switches.
+- New scrollbars, new messages in Sora's own style, new sounds and music, and more of the menu translated.
+- The buffer, the straight fly assist and the spam assist are the same as before.
 ## v1.85.6
 - Sora Online works out of the box: the official server is built in (an address typed in the setting still wins).
 

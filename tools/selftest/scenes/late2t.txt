@@ -1,0 +1,6 @@
+start 0 1 0 0 -1
+raw 2_late_jumps
+end 640
+clicks 3
+holds 6
+plan 130 146 223 247 307 312

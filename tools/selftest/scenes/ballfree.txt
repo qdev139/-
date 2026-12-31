@@ -1,0 +1,6 @@
+start 2 0 0 30 15
+end 420
+clicks 3
+holds 6
+row 1 60 195 900
+plan 50 56 80 86 150 156
