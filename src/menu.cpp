@@ -29,6 +29,7 @@
 #include "theme_ring.hpp"
 #include "sora_guide.hpp"
 #include "terminal.hpp"
+#include "death_log.hpp"
 
 #if __has_include(<Geode/ui/Scrollbar.hpp>)
 #include <Geode/ui/Scrollbar.hpp>
@@ -757,6 +758,7 @@ private:
     void addWindowRow(int group, int index, float y, float pageHeight, CCNode* icon, char const* name, float nameX, float nameWidth, float nameScale);
     void syncWindowControls(bool controlsEnabled);
     void onStraightToggle(CCObject* sender);
+    void onStraightBest(CCObject*);
     void onTimingToggle(CCObject* sender);
     void rebuildPageLater();
     void onStageBands(CCObject* sender);
@@ -2579,8 +2581,8 @@ public:
     static constexpr float KEY_PAGE_HEIGHT = 1492.f;
     static constexpr float LANG_PAGE_HEIGHT = 1100.f;
     static constexpr float ORB_PAGE_HEIGHT = 1290.f;
-    static constexpr float GAP_PAGE_HEIGHT = 700.f;
-    static constexpr float FUN_PAGE_HEIGHT = 1290.f;
+    static constexpr float GAP_PAGE_HEIGHT = 744.f;
+    static constexpr float FUN_PAGE_HEIGHT = 1500.f;
     static constexpr float DISPLAY_PAGE_HEIGHT = 860.f;
     static constexpr float GRAPH_PAGE_HEIGHT = 760.f;
     static constexpr int TAB_COUNT = 24;   // v1.66.0: + HOME (22), v1.0.19: + LATE CLICK (23)

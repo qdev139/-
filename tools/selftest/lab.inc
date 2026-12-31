@@ -19,6 +19,7 @@ namespace lab {
         std::map<std::string, float> v;
         std::string file;   // a drawn scene (tools\selftest\scenes)
         std::string raw;    // a real level from its text (spam.inc)
+        std::string kept;   // a death the mod kept (replay.inc)
         float get(char const* key, float fallback) const {
             auto it = v.find(key);
             return it == v.end() ? fallback : it->second;
@@ -1066,6 +1067,7 @@ namespace lab {
 
 #include "ship.inc"
 #include "spam.inc"
+#include "replay.inc"
 
     void report(Scene const& s) {
         int early = static_cast<int>(s.get("early", 44));
@@ -1182,6 +1184,11 @@ namespace lab {
             level->m_levelType = GJLevelType::Editor;
             if (!s.file.empty()) g_d = readScene(s.file);
             level->m_levelString = cocos2d::ZipUtils::compressString(!s.raw.empty() ? rawLevel(s) : s.file.empty() ? build(s) : drawnLevel(g_d, static_cast<int>(s.get("dense", 0))), false, 0, 11);
+            if (!s.kept.empty()) {
+                std::string text;
+                readKept(s.kept, text);
+                if (!text.empty()) level->m_levelString = text;
+            }
             level->m_audioTrack = 0;
             g_hold = false;   // (the level starts by itself first)
             {
@@ -1197,7 +1204,7 @@ namespace lab {
         }
         auto* l = GameManager::get()->m_playLayer;
         if (g_state == 2) {
-            if (!l || ++g_waited < 5 || (icon(l)->getPositionX() < (g_list[g_at].get("ship", 0) > 0.f ? 60.f : g_list[g_at].file.empty() || g_d.y < 0.f ? 0.f : g_d.x) + 5.f && g_waited < 1500)) return;
+            if (!l || ++g_waited < 5 || (icon(l)->getPositionX() < (!g_list[g_at].kept.empty() ? g_kept.start : g_list[g_at].get("ship", 0) > 0.f ? 60.f : g_list[g_at].file.empty() || g_d.y < 0.f ? 0.f : g_d.x) + 5.f && g_waited < 1500)) return;
             g_hold = true;
             refsStart(l);
             auto const& s = g_list[g_at];
@@ -1219,6 +1226,10 @@ namespace lab {
                 g_solveRuns = 0;
                 g_rng.seed(static_cast<unsigned>(s.get("seed", 7)));
                 g_state = 5;
+                return;
+            }
+            if (!s.kept.empty()) {
+                g_state = 10;
                 return;
             }
             if (!s.raw.empty()) {
@@ -1263,7 +1274,7 @@ namespace lab {
         auto start = std::chrono::steady_clock::now();
         while (std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() < 0.15) {
             if (g_state >= 5) {
-                if (g_state == 9 ? !spamStep(l, s) : g_state == 8 ? !shipStep(l, s) : !drawnStep(l, s)) continue;
+                if (g_state == 10 ? !replayStep(l, s) : g_state == 9 ? !spamStep(l, s) : g_state == 8 ? !shipStep(l, s) : !drawnStep(l, s)) continue;
                 ++g_at;
                 g_state = 1;
                 return;
@@ -1307,6 +1318,7 @@ namespace lab {
             auto eq = part.find('=');
             if (eq != std::string::npos && part.substr(0, eq) == "scene") s.file = part.substr(eq + 1);
             else if (eq != std::string::npos && part.substr(0, eq) == "raw") s.raw = part.substr(eq + 1);
+            else if (eq != std::string::npos && part.substr(0, eq) == "replay") s.kept = part.substr(eq + 1);
             else if (eq != std::string::npos) s.v[part.substr(0, eq)] = std::stof(part.substr(eq + 1));
         }
         g_list.push_back(s);

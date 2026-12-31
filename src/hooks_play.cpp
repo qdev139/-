@@ -8,6 +8,7 @@
 #include "spam.hpp"
 #include "macro.hpp"
 #include "late_save.hpp"
+#include "death_log.hpp"
 #include "miss_meter.hpp"
 #include "features.hpp"
 #include "macro_session.hpp"
@@ -127,7 +128,10 @@ class $modify(BufPlayLayer, PlayLayer) {
         }
         deathSnapshot(this, this->getCurrentPercent());
         funOnDeath(this->getCurrentPercent());
-        if (player == m_player1 && object != m_anticheatSpike) miss::onDeath(this);
+        if (player == m_player1 && object != m_anticheatSpike) {
+            deaths::onDeath(this, object);
+            miss::onDeath(this);
+        }
         pfix::onDeath(this);
 
         if (buf.appliedInput && buf.owner == this) {
@@ -314,6 +318,7 @@ class $modify(BufPlayLayer, PlayLayer) {
         mc::onQuit(this);
         late::onQuit();
         miss::onQuit();
+        deaths::onQuit();
         features::onQuit();
         clickstats::close();
         stepper::onQuit();
@@ -367,6 +372,7 @@ class $modify(BufPlayLayer, PlayLayer) {
         pfix::onReset(this);
         late::onReset(this);
         miss::onReset();
+        deaths::onReset(this);
         features::onReset(this);
         stepper::onReset(this);
     }

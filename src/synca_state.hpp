@@ -99,9 +99,9 @@ struct Studio {
     // v1.0.11, the ship: clicks a second, the line up or down in the gap, how far ahead it looks, how far off the line is fine, how wide a gap is tight
     int sfCps = 13;
     int sfHeight = 0;
-    int sfLook = 60;
+    int sfLook = 100;
     int sfDrift = 1;
-    int sfRoom = 100;
+    int sfRoom = 120;
 
     int clickBias = 0;
     int orbMargin = 1;
@@ -462,9 +462,9 @@ inline void studioReadSettings() {
     studio.sfDead = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-dead", 1)), 0, 6);
     studio.sfCps = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-cps", 13)), 6, 20);
     studio.sfHeight = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-height", 0)), -60, 60);
-    studio.sfLook = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-look", 60)), 24, 120);
+    studio.sfLook = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-look", 100)), 24, 120);
     studio.sfDrift = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-drift", 1)), 0, 12);
-    studio.sfRoom = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-room", 100)), 40, 300);
+    studio.sfRoom = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-room", 120)), 40, 300);
     studio.clickBias = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-click-bias", 0)), -8, 8);
     studio.orbMargin = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-orb-margin", 1)), 0, 4);
     studio.orbConfOn = mod->getSavedValue<bool>("studio-orb-conf", true);
@@ -814,7 +814,6 @@ inline std::vector<std::pair<std::string, char>> studioPresetKeys() {
     add("click-fp-care", 'B');
     add("click-ledge-hold", 'B');
     add("cube-spam", 'B');
-    add("cube-spam-cps", 'I');
     add("cube-spam-margin", 'I');
     add("cube-spam-max-delay", 'I');
     add("auto-release-normal-runs", 'B');

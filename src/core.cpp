@@ -1,5 +1,6 @@
 #include "macro.hpp"
 #include "late_save.hpp"
+#include "death_log.hpp"
 #include "miss_meter.hpp"
 #include "stepper.hpp"
 #include "features.hpp"
@@ -136,6 +137,7 @@ class $modify(SyncaStepLayer, GJBaseGameLayer) {
             synca::mc::beforeStep(play);
             synca::late::beforeStep(play);
             synca::miss::beforeStep(play);
+            synca::deaths::beforeStep(play);
             synca::mc::guide::beforeStep(play);
         }
         synca::macro::inStep = play != nullptr;

@@ -345,7 +345,7 @@ int kindOf(std::string const& line) {
     };
     if (starts({ "drift" })) return std::atof(line.c_str() + 6) >= 1.0 ? 2 : 0;   // ("drift 0.0u": the ghost was right)
     if (starts({ "no save", "LAG", "prediction budget", "PREDICTION BROKEN", "skip", "ghost killed", "  hitbox", "GATE", "gate:", "SCHED: refused",
-        "watchdog", "delivery check", "death ", "LATE RESCUE refused", "LATE CHECK", "memory: the file was empty", "memory: the ghost was wrong",
+        "watchdog", "delivery check", "death ", "DEATH ", "LATE RESCUE refused", "LATE CHECK", "memory: the file was empty", "memory: the ghost was wrong",
         "memory: died", "the real run left", "orb safety", "console NOT", "AUTO SAVE: died" })) return 2;
     if (starts({ "SAVED", "ORB ", "MORE TIME", "LATE RESCUE applied", "centred", "spam assist: pressed", "spam assist: released",
         "TRAIN", "orb: inside", "ledge: jump", "SHIP GUARD", "CRASH-PROOF", "auto assist: the game was still", "spam assist FULL:" })) return 1;

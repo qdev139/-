@@ -1,3 +1,4 @@
+#include "death_log.hpp"
 #include "macro.hpp"
 #include "late_save.hpp"
 #include "macro_ghost.hpp"
@@ -44,6 +45,8 @@ namespace synca::miss {
         struct Edge {
             long long seq = 0;
             bool down = false;
+            int tick = 0;        // when and where the game got it (for the reason of the death)
+            float x = 0.f;
         };
         std::vector<Edge> edges;
 
@@ -76,7 +79,16 @@ namespace synca::miss {
             return *r;
         }
 
-        bool on() { return studio.fun[FUN_INDEX]; }
+        bool shown() { return studio.fun[FUN_INDEX]; }        // the big text on the screen
+        bool on() { return shown() || deaths::on(); }         // (v1.0.35: the reasons of your deaths need the check too)
+        // (a gamemode without a delay is still looked at)
+        int farthest() { return std::max(studio.modeTicks[deathMode], 16); }
+        void noAnswer(deaths::Answer::Kind kind) {
+            deaths::Answer a;
+            a.kind = kind;
+            a.most = farthest();
+            deaths::answer(a);
+        }
 
         bool supported(PlayLayer* layer) {
             if (!layer || !layer->m_player1 || layer->m_isPlatformer || layer->m_gameState.m_isDualMode) return false;
@@ -186,16 +198,30 @@ namespace synca::miss {
             auto n = number(frames);
             std::string text = fmt::format("Too {}! off by {} frame{}", t.dir > 0 ? "early" : "late", n, n == "1" ? "" : "s");
             say("MISS METER: {} ({}, {:.2f} ticks at 240, {:.0f} ms of work)", text, t.first < 0 ? "the click came after the death" : edges[static_cast<size_t>(t.first)].down ? "the last press" : "the last release", ticks, spentMs);
+            {
+                deaths::Answer a;
+                a.kind = deaths::Answer::Kind::Moved;
+                a.dir = t.dir;
+                a.ticks = ticks;
+                a.afterDeath = t.first < 0;
+                Edge e = t.first >= 0 ? edges[static_cast<size_t>(t.first)] : Edge {};
+                a.press = t.first < 0 ? !heldAtDeath : e.down;
+                a.tick = e.tick;
+                a.x = t.first < 0 && owner && owner->m_player1 ? owner->m_player1->getPositionX() : e.x;
+                deaths::answer(a);
+            }
+            if (!shown()) return stopWork();
             if (studio.fun[17] && buf.funFlash && buf.funFlash->isVisible()) text += std::string("\n") + buf.funFlash->getString();   // (the recap stays under it)
             funFlash(text);
             stopWork();
         }
 
         void nextSearch(PlayLayer* layer) {
-            int most = studio.modeTicks[deathMode];
+            int most = farthest();
             while (true) {
                 if (moveAt >= moves.size() || moves[moveAt] > most) {
                     say("MISS METER: no move of the last click up to {} ticks lives ({:.0f} ms of work)", most, spentMs);
+                    noAnswer(deaths::Answer::Kind::NoMove);
                     stopWork();
                     return;
                 }
@@ -229,6 +255,7 @@ namespace synca::miss {
                 case Phase::Check: {
                     long long hit = runner().result().hitStep < 0 ? -1 : startSeq + runner().result().hitStep;
                     if (hit < 0 || std::llabs(hit - deathSeq) > st(4)) {
+                        noAnswer(hit < 0 ? deaths::Answer::Kind::Lives : deaths::Answer::Kind::Elsewhere);
                         say("MISS METER: the ghost {}, so nothing is said", hit < 0 ? std::string("lives with your own clicks") : fmt::format("dies {} steps away from you", hit - deathSeq));
                         stopWork();
                         return;
@@ -270,7 +297,7 @@ namespace synca::miss {
             tries.clear();
             moves.clear();
             moveAt = tryAt = 0;
-            int most = std::min(studio.modeTicks[deathMode], SLOTS * EVERY - 40);
+            int most = std::min(farthest(), SLOTS * EVERY - 40);
             for (int m = 1; m <= most; m += m < 6 ? 1 : m < 12 ? 2 : m < 30 ? 3 : 5) moves.push_back(m);
             if (!moves.empty() && moves.back() < most) moves.push_back(most);
             if (lateClick) tries.push_back({ -1, -1, -1 });
@@ -287,7 +314,10 @@ namespace synca::miss {
                 tries.push_back({ release, release, 1 });
             }
             phase = Phase::Check;
-            if (tries.empty() || moves.empty() || !begin(layer, nullptr, 0, 0.f)) stopWork();
+            if (tries.empty() || moves.empty() || !begin(layer, nullptr, 0, 0.f)) {
+                noAnswer(tries.empty() ? deaths::Answer::Kind::NoMove : deaths::Answer::Kind::NotChecked);
+                stopWork();
+            }
         }
     }
 
@@ -327,7 +357,7 @@ namespace synca::miss {
     void onDelivered(PlayLayer* layer, bool down, bool isPlayer1) {
         if (owner != layer || !on() || buf.simulating || !isPlayer1 || !layer->m_player1 || layer->m_player1->m_isDead || phase != Phase::Idle) return;
         if (!edges.empty() && edges.back().down == down) return;
-        edges.push_back({ macro::insideStep() ? seqNow - 1 : seqNow, down });
+        edges.push_back({ macro::insideStep() ? seqNow - 1 : seqNow, down, tickCount, layer->m_player1->getPositionX() });
         if (edges.size() > 64) edges.erase(edges.begin(), edges.begin() + 32);
     }
 
@@ -338,7 +368,7 @@ namespace synca::miss {
     }
 
     void onDeath(PlayLayer* layer) {
-        if (!on() || owner != layer || buf.simulating || !supported(layer) || phase != Phase::Idle || seqNow < 2) return;
+        if (!on() || owner != layer || buf.simulating || !supported(layer) || phase != Phase::Idle || seqNow < 2) return noAnswer(deaths::Answer::Kind::NotChecked);
         deathSeq = seqNow - 1;
         deathMode = std::clamp(studioModeOf(layer->m_player1), 0, SM_COUNT - 1);
         heldAtDeath = !edges.empty() ? edges.back().down : gameHolds(layer->m_player1);
@@ -376,6 +406,7 @@ namespace synca::miss {
             if (phase == Phase::Down || phase == Phase::Part) tell();
             else {
                 say("MISS METER: too slow here ({:.0f} ms), nothing is said", spentMs);
+                noAnswer(deaths::Answer::Kind::NotChecked);
                 stopWork();
             }
         }

@@ -44,6 +44,7 @@
 using namespace geode::prelude;
 
 #include "straight.hpp"
+#include "miss_meter.hpp"
 #include "spam.hpp"
 #include "spam.hpp"
 #include "shapes.hpp"

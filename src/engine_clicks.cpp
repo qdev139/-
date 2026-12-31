@@ -1,4 +1,5 @@
 #include "engine.hpp"
+#include "spam.hpp"
 
 // THE CLICK CATALOGUE (v1.44.0)
 //
@@ -352,8 +353,7 @@ namespace synca {
         bool ground = p1->m_isOnGround;
         int pressGap = down ? yourLastPressGap() : -1;
         bool quick = pressGap > 0 && pressGap <= st(14);
-        int spamGapTicks = st(std::clamp(buf.spamGap, 4, 40));
-        bool spam = pressGap > 0 && pressGap < spamGapTicks && buf.rapid + 1 >= buf.spamStreak;
+        bool spam = down && spam::spamming(studioModeOf(p1));
         int kind = -1;
 
         if (down) {

@@ -130,7 +130,6 @@ namespace synca {
         buf.tryBothOrbs = mod->getSettingValue<bool>("orb-try-both");
         buf.avoidMovers = mod->getSettingValue<bool>("avoid-moving-objects");
         buf.driftCheck = mod->getSettingValue<bool>("drift-check");
-        buf.spamGap = static_cast<int>(mod->getSettingValue<int64_t>("wave-spam-gap"));
         buf.orbAlign = mod->getSettingValue<bool>("orb-align");
         buf.orbSafety = mod->getSettingValue<bool>("orb-safety");
         buf.orbSafetyTouching = mod->getSettingValue<bool>("orb-safety-touching");
@@ -158,7 +157,6 @@ namespace synca {
         buf.fastWaveHelp = mod->getSettingValue<bool>("wave-fast-help");
         buf.lateCrash = static_cast<int>(mod->getSettingValue<int64_t>("cube-late-crash"));
         buf.cubeSpam = mod->getSettingValue<bool>("cube-spam");
-        buf.cubeSpamCps = std::clamp(static_cast<int>(mod->getSettingValue<int64_t>("cube-spam-cps")), 3, 30);
         buf.cubeSpamMargin = std::clamp(static_cast<int>(mod->getSettingValue<int64_t>("cube-spam-margin")), 0, 40);
         buf.cubeSpamMaxDelay = std::clamp(static_cast<int>(mod->getSettingValue<int64_t>("cube-spam-max-delay")), 2, 40);
         buf.robustSaves = mod->getSettingValue<bool>("robust-saves");
@@ -174,10 +172,8 @@ namespace synca {
             buf.predictMovers = true;
         }
         buf.shipMaxDelay = static_cast<int>(mod->getSettingValue<int64_t>("ship-max-delay"));
-        buf.shipSpamGap = static_cast<int>(mod->getSettingValue<int64_t>("ship-spam-gap"));
         buf.cbfSync = mod->getSettingValue<bool>("cbf-sync");
         buf.autoNormalRuns = mod->getSettingValue<bool>("auto-release-normal-runs");
-        buf.spamStreak = std::clamp(static_cast<int>(mod->getSettingValue<int64_t>("wave-spam-streak")), 2, 6);
         buf.portalPredict = mod->getSettingValue<bool>("predict-through-portals");
         buf.tps = std::clamp(static_cast<int>(mod->getSettingValue<int64_t>("tps")), 240, 1000);
         buf.waveV46 = mod->getSettingValue<bool>("wave-v46");
@@ -374,7 +370,7 @@ namespace synca {
         text += fmt::format("orbs: align {} (ground {}, {}t) timing {} assume {} both {} | memory {} ({} spots)\n", buf.orbAlign,
             buf.orbAlignGround, buf.orbWindow, buf.orbTiming, buf.assumeOrbs, buf.tryBothOrbs, buf.learn, memorySpots());
         text += fmt::format("wave: v4.6 {} margin {} horizon {} spam gap {} | robot smart {} | spider smart {} | ship {} (max {}t)\n",
-            buf.waveV46, buf.waveMargin, buf.waveHorizon, buf.spamGap, buf.robotSmart, buf.spiderSmart, buf.shipBuffer, buf.shipMaxDelay);
+            buf.waveV46, buf.waveMargin, buf.waveHorizon, studio.spam[SM_WAVE].start, buf.robotSmart, buf.spiderSmart, buf.shipBuffer, buf.shipMaxDelay);
         text += fmt::format("assists in normal runs {} | ship guard {}\n", buf.autoNormalRuns, studio.shipGuard);
         text += fmt::format("pattern lock: {} | {} clicks locked, {} places seen\n", buf.patternLock, pfix::lockedCount(), pfix::learnedCount());
         text += fmt::format("help fast wave clicks with the spam assist off: {}\n", buf.fastWaveHelp);

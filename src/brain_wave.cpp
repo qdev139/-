@@ -17,7 +17,7 @@ namespace synca {
             if (!buf.light && tickCount >= watchdogUntil) buf.budgetMs = std::max(buf.budgetMs, std::min(buf.userBudget, 3.0));
         }
         bool fast() {
-            return yourCps() >= 9.0 || waveTapsFast();
+            return yourCps() >= std::max(9, studio.spam[SM_WAVE].start) || waveTapsFast();
         }
         int score(Click const& c, int k, int target, SimEnd* end) {
             return waveScore(c.layer, c.p1, c.p2, c.dual, k, c.down, c.horizon, target, end);
@@ -106,7 +106,7 @@ namespace synca {
     // THE WAVE HOLD (engine_wavehold.cpp): every controlled wave edge. The spam detector can be set as low as 1 CPS, so nearly all wave clicks were
     // treated as a spam. (v1.0.15: up to where the spam assist starts; in a dual it does not fly, a wave with another gamemode, at any speed)
     Go stage::waveHold(Click& c) {
-        double upTo = spam::level(SM_WAVE) > spam::L_OFF ? std::max(9.0, static_cast<double>(studio.spam[SM_WAVE].start)) : 9.0;
+        double upTo = std::max(9.0, static_cast<double>(studio.spam[SM_WAVE].start));   // (never given up before the assist starts)
         if (!c.waveEdge || !buf.queue.empty() || !((yourCps() < upTo && !waveTapsFast()) || (c.dual && c.spamHelps))) return Go::Next;
         int wait = mayWait(c);
         if (int cap = clickCapTicks(); cap > 0) wait = std::min(wait, cap);

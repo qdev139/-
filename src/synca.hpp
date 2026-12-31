@@ -175,7 +175,6 @@ namespace synca {
         int tps = 240;
         PlayLayer* owner = nullptr;
         bool haveStartRects = false;
-        int spamGap = 16;
         // the fewest ticks the route planners assume between two edges of yours (a human cannot click faster)
         bool learnMovers = true;
         // the last "no save" decision: when it was, and whether the best delay was at the edge of the window (see adaptiveDeath)
@@ -217,13 +216,11 @@ namespace synca {
         int lateCrash = 90;
         // cube spam method: when you click a cube fast, the look-ahead is cut to your own click gap (the next click is yours, not the ghost's)
         bool cubeSpam = true;
-        int cubeSpamCps = 6;
         int cubeSpamMargin = 8;
         int cubeSpamMaxDelay = 12;
         bool predictMovers = false;
         bool shipBuffer = false;
         bool waveDirectSpam = false;
-        int shipSpamGap = 6;
         int shipMaxDelay = 2;
         bool perfLog = false;
         int simRuns = 0;
@@ -774,8 +771,8 @@ inline void neonGradient(CCDrawNode* draw, std::vector<CCPoint> const& shape, fl
 
     inline std::string socialLink(std::string const& key) {
         std::string v = Mod::get()->getSettingValue<std::string>(key);
-        if (!v.empty()) return v;
-        if (key == "social-github") return "https://github.com/qdev139/Synca-Input-Buffer";
+        if (!v.empty() && v != "https://github.com/qdev139/Synca-Input-Buffer") return v;   // (the default up to v1.0.33, now a dead page: it may be saved in the settings)
+        if (key == "social-github") return "https://github.com/qdev139/-";
         if (key == "social-discord") return "https://discord.gg/GnCNT2uCZZ";
         if (key == "social-tiktok") return "https://www.tiktok.com/@synca08";
         return v;

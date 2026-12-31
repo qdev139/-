@@ -2,6 +2,7 @@
 #include "shapes.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <deque>
 #include <random>
@@ -9,7 +10,8 @@
 namespace synca::straight {
     namespace {
         struct Line {
-            std::vector<std::pair<float, float>> free;   // where the ship's middle may be, tick by tick
+            std::vector<std::pair<float, float>> free;   // where the ship's middle should be, tick by tick (the walls reach into the air beside them)
+            std::vector<std::pair<float, float>> hard;   // ... and where the walls really are
             std::vector<float> at;                       // the line
             int firstTight = -1, lastTight = -1;
         };
@@ -53,18 +55,28 @@ namespace synca::straight {
         }
 
         // the free room ahead and the line through it; false = no tight gap here
-        bool lineOf(std::vector<std::pair<float, float>> const& raw, float dx, float body, Line& line) {
+        struct Known { float at = 0.f, half = -1.f; };   // the gap the ship was in a moment ago
+        bool lineOf(std::vector<std::pair<float, float>> const& raw, float dx, float body, Line& line, Known* known = nullptr) {
+            line.hard = raw;
             int n = static_cast<int>(raw.size());
             // single spikes with air between them are one wall: the walls reach half a block to both sides
-            int reach = std::clamp(static_cast<int>(std::lround(15.f / std::abs(dx))), 1, 30);
+            auto ticksOf = [&](float units) { return std::clamp(static_cast<int>(std::lround(units / std::abs(dx))), 1, 60); };
             line.free.assign(static_cast<size_t>(n), { -1e9f, 1e9f });
             for (int i = 0; i < n; ++i) {
-                float lo = -1e9f, hi = 1e9f;
-                for (int j = std::max(0, i - reach); j <= std::min(n - 1, i + reach); ++j) {
-                    lo = std::max(lo, raw[static_cast<size_t>(j)].first);
-                    hi = std::min(hi, raw[static_cast<size_t>(j)].second);
+                auto& own = line.free[static_cast<size_t>(i)];
+                own = raw[static_cast<size_t>(i)];
+                // (v1.0.35: loose pieces with holes between them as well, as far as a way is left between them)
+                for (float units = static_cast<float>(std::max(15, bridge)); units >= 15.f; units -= 15.f) {
+                    int reach = ticksOf(units);
+                    float lo = -1e9f, hi = 1e9f;
+                    for (int j = std::max(0, i - reach); j <= std::min(n - 1, i + reach); ++j) {
+                        lo = std::max(lo, raw[static_cast<size_t>(j)].first);
+                        hi = std::min(hi, raw[static_cast<size_t>(j)].second);
+                    }
+                    if (lo + (units > 15.f ? 6.f : 0.f) >= hi) continue;
+                    own = { lo, hi };
+                    break;
                 }
-                line.free[static_cast<size_t>(i)] = lo < hi ? std::pair { lo, hi } : raw[static_cast<size_t>(i)];
             }
             float limit = static_cast<float>(studio.sfRoom);
             float share = std::clamp(studio.sfHeight, -60, 60) / 100.f;
@@ -76,7 +88,39 @@ namespace synca::straight {
                 line.lastTight = i;
                 line.at[static_cast<size_t>(i)] = (lo + hi) * 0.5f + (hi - lo) * 0.5f * share;
             }
-            if (line.firstTight < 0) return false;
+            bool kept = line.firstTight < 0 && oneSide && known && known->half >= 0.f;
+            if (line.firstTight < 0 && !kept) return false;
+            // v1.0.35 LOOSE STRUCTURES. A wall on one side alone, near a tight spot: as far away from it as in that tight spot. (Without it the line
+            // ended at every piece that has nothing above or below it, and the ship fell out of the structure there.)
+            if (oneSide) {
+                int found = 0;
+                auto fill = [&](int from, int to, int step) {
+                    float half = kept ? known->half : 0.f, beside = kept ? known->at : 0.f;
+                    for (int i = from; i != to; i += step) {
+                        auto [lo, hi] = line.free[static_cast<size_t>(i)];
+                        auto& at = line.at[static_cast<size_t>(i)];
+                        if (!std::isnan(at)) {
+                            if (lo > -1e8f && hi < 1e8f) half = (hi - lo) * 0.5f;
+                            beside = at;
+                            continue;
+                        }
+                        float want = lo > -1e8f && lo > beside - half - 30.f ? lo + half : hi < 1e8f && hi < beside + half + 30.f ? hi - half : NAN;
+                        if (std::isnan(want) || std::abs(want - beside) > 30.f) continue;
+                        at = beside = want;
+                        ++found;
+                        if (kept && line.firstTight < 0) line.firstTight = i;
+                    }
+                };
+                if (kept) {   // (a few loose pieces in a row and no full gap in sight: the gap before them still counts)
+                    fill(0, n, 1);
+                    if (!found) return false;
+                }
+                else {
+                    fill(line.firstTight, n, 1);
+                    fill(line.firstTight, -1, -1);
+                }
+                while (line.firstTight > 0 && !std::isnan(line.at[static_cast<size_t>(line.firstTight - 1)])) --line.firstTight;
+            }
             // the open spots between two tight ones: straight from one to the other
             for (int i = 0; i < n; ++i) {
                 auto& at = line.at[static_cast<size_t>(i)];
@@ -99,13 +143,27 @@ namespace synca::straight {
                 flat[static_cast<size_t>(i)] = sum / static_cast<float>(count);
             }
             line.at = std::move(flat);
+            if (known) {
+                known->at = line.at.front();
+                for (int i = line.firstTight; i < n && !kept; ++i) {
+                    auto [lo, hi] = line.free[static_cast<size_t>(i)];
+                    if (lo < -1e8f || hi > 1e8f || hi - lo + body > limit) continue;
+                    known->half = (hi - lo) * 0.5f;
+                    break;
+                }
+            }
             return true;
         }
 
         bool readLine(PlayLayer* layer, PlayerObject* p, int ticks, Line& line) {
             std::vector<std::pair<float, float>> raw;
             if (!shapes::freeAround(layer, p, ticks, raw) || raw.empty()) return false;
-            return lineOf(raw, buf.tickDx, p->getObjectRect().size.height, line);
+            static Known known;
+            static int knownAt = -1000000;
+            if (knownAt > tickCount || tickCount - knownAt > st(30)) known = {};
+            bool there = lineOf(raw, buf.tickDx, p->getObjectRect().size.height, line, &known);
+            if (there) knownAt = tickCount;
+            return there;
         }
 
         // the ship as the plans see it (v goes against its gravity, sinceFlip / sincePress in ticks)
@@ -125,7 +183,11 @@ namespace synca::straight {
             float past = std::max(0.f, std::abs(off) - drift);
             float cost = off * off * 0.05f + past * past;
             float outside = std::max(lo - y, y - hi);
-            if (outside > 0.f) cost += 10000.f + outside * 100.f;
+            if (outside > 0.f) {   // (in the air beside a wall it is only a bad place, in the wall it is over)
+                auto [low, high] = line.hard[static_cast<size_t>(t)];
+                float in = std::max(low - y, y - high);
+                cost += in > 0.f ? 10000.f + in * 100.f : 300.f + outside * 100.f;
+            }
             else if (outside > -1.5f) cost += (outside + 1.5f) * 30.f;   // nearly touching
             return cost;
         }
@@ -256,7 +318,8 @@ namespace synca::straight {
         }
         Line line;
         // (no tight gap, or the next one is still far away)
-        if (!readLine(layer, p, lookTicks(), line) || line.firstTight > std::max(st(24), lookTicks() / 2)) {
+        bool there = readLine(layer, p, lookTicks(), line);
+        if (!there || line.firstTight > std::max(st(24), lookTicks() / 2)) {
             g_off = 1e9f;
             return false;
         }
@@ -284,7 +347,92 @@ namespace synca::straight {
     }
 
     namespace {
-        struct Waiting { int left; bool down; };   // an edge of yours that still waits
+        struct Waiting { int left; bool down; int most = 0; };   // an edge of yours that still waits (`most` = it may wait this much longer)
+
+        // v1.0.35 ALL YOUR CLICKS TOGETHER. The one you just made, the ones that still wait and the ones you usually make next: each of them may wait
+        // a little, none can come sooner than your finger. The old plan moved one click and took the next ones as they come, which lost the
+        // line wherever it bends. Changes the waits in the queue, gives the wait of the new click.
+        int waitTogether(Kin const& k, Ship const& ship, Line const& line, std::vector<Waiting>& queue, float hold, float idle, bool down) {
+            struct Edge { int from, to; };
+            constexpr size_t OWN = 5, WIDE = 96;
+            struct Way {
+                float y, v, cost;
+                int16_t since;
+                uint8_t next;
+                bool held;
+                std::array<int8_t, OWN> at;
+            };
+            int n = std::min(static_cast<int>(line.at.size()), st(planLook));
+            int most = std::max(1, static_cast<int>(std::lround(st(waitMost) * studio.sfStrength / 100.0)));
+            std::vector<Edge> edges;
+            for (auto const& e : queue) edges.push_back({ 0, std::max(e.left, e.most) });
+            size_t mine = edges.size();
+            if (mine >= OWN || n < 4) return queue.empty() ? 0 : queue.back().left + 1;
+            edges.push_back({ 0, most });
+            float at = 0.f;
+            for (bool d = down; edges.size() < 40; d = !d) {
+                at += std::max(2.f, d ? hold : idle);
+                if (at >= static_cast<float>(n)) break;
+                int from = static_cast<int>(std::lround(at)) + st(lateGuess);
+                edges.push_back({ from, from + most });
+            }
+            float drift = studio.sfDrift * 0.5f, sign = ship.sign;
+            static std::vector<Way> cur, next;
+            cur.clear();
+            Way start { ship.y, ship.v, 0.f, static_cast<int16_t>(std::clamp(ship.sinceFlip, 0, 2000)), 0, ship.held, {} };
+            cur.push_back(start);
+            for (int t = 0; t < n; ++t) {
+                next.clear();
+                for (auto const& from : cur) {
+                    bool more = from.next < edges.size();
+                    for (int flip = 0; flip < 2; ++flip) {
+                        if (flip ? !more || t < edges[from.next].from : more && t >= edges[from.next].to) continue;
+                        Way to = from;
+                        if (flip) {
+                            float close = static_cast<float>(std::max(0, st(4) - from.since));
+                            to.cost += close * close * 3.f;
+                            if (from.next <= mine) {
+                                to.at[from.next] = static_cast<int8_t>(std::min(t, 120));
+                                to.cost += static_cast<float>(t * t) * 0.05f;
+                            }
+                            to.held = !from.held;
+                            to.since = 0;
+                            ++to.next;
+                        }
+                        float up = to.y * sign;
+                        stepShip(k, up, to.v, to.held);
+                        to.y = up * sign;
+                        to.cost += costAt(line, t, to.y, drift);
+                        ++to.since;
+                        next.push_back(to);
+                    }
+                }
+                if (next.size() > WIDE) {
+                    auto better = [](Way const& a, Way const& b) { return a.cost + a.v * a.v * 2.f < b.cost + b.v * b.v * 2.f; };
+                    std::nth_element(next.begin(), next.begin() + WIDE, next.end(), better);
+                    next.resize(WIDE);
+                }
+                cur.swap(next);
+            }
+            Way const* best = nullptr;
+            Way const* asIs = nullptr;   // (the best way on which the new click goes as early as it can)
+            float bestCost = 0.f, asIsCost = 0.f;
+            for (auto const& e : cur) {
+                if (e.next <= mine) continue;
+                float off = e.y - line.at[static_cast<size_t>(n - 1)];
+                float cost = e.cost + e.v * e.v * 6.f + off * off;
+                if (!best || cost < bestCost) best = &e, bestCost = cost;
+                int first = mine ? e.at[mine - 1] + 1 : 0;
+                if (e.at[mine] == first && (!asIs || cost < asIsCost)) asIs = &e, asIsCost = cost;
+            }
+            if (!best) return queue.empty() ? 0 : queue.back().left + 1;
+            if (asIs && best != asIs) {
+                int first = mine ? best->at[mine - 1] + 1 : 0;
+                if (best->at[mine] - first < st(studio.sfDead)) best = asIs;
+            }
+            for (size_t i = 0; i < mine; ++i) queue[i].left = best->at[i];
+            return best->at[mine];
+        }
         // how many ticks your click should wait. hold / idle = how long you usually hold and let go
         int waitFor(Kin const& k, Ship const& ship, Line const& line, std::vector<Waiting> const& queue, float hold, float idle, bool down) {
             int n = std::min(static_cast<int>(line.at.size()), st(48));
@@ -345,10 +493,16 @@ namespace synca::straight {
         }
         if (nextOff || !studio.sfOn || !usable(layer, p)) return -1;
         Line line;
-        if (!readLine(layer, p, lookTicks(), line) || line.firstTight > st(12)) return -1;
+        if (!readLine(layer, p, lookTicks(), line) || line.firstTight > st(planAhead ? enterTicks : 12)) return -1;
         g_off = p->getPositionY() - line.at.front();
         std::vector<Waiting> queue;
-        for (auto const& e : buf.queue) queue.push_back({ e.ticksLeft, e.down });
+        int most = std::max(1, static_cast<int>(std::lround(st(waitMost) * studio.sfStrength / 100.0)));
+        for (auto const& e : buf.queue) queue.push_back({ e.ticksLeft, e.down, most - (tickCount - e.queuedAt) });
+        if (planAhead) {
+            int wait = waitTogether(kinOf(p), shipOf(p, buf.appliedInput), line, queue, g_yourHold, g_yourIdle, down);
+            for (size_t i = 0; i < queue.size(); ++i) buf.queue[i].ticksLeft = queue[i].left;
+            return wait;
+        }
         return waitFor(kinOf(p), shipOf(p, buf.appliedInput), line, queue, g_yourHold, g_yourIdle, down);
     }
 

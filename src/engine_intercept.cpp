@@ -182,14 +182,16 @@ namespace synca {
 
     // how fast you click, and what that means for the click at hand
     Go stage::rhythm(Click& c) {
-        c.spamGap = st(c.ship && !c.wave ? std::clamp(buf.shipSpamGap, 2, 40) : std::clamp(buf.spamGap, 4, 40));
-        c.gap = buf.sinceInput;
-        if (!rejudging) {
-            buf.rapid = c.gap < c.spamGap ? buf.rapid + 1 : 0;
-            buf.sinceInput = 0;
-        }
         c.mode = studioModeFor(c.p1, c.p2);
         c.spamHelps = !g_p2.active && spam::helps(c.p1, c.p2);   // (the guard: you click faster than "starts at")
+        c.spamGap = st(c.ship && !c.wave ? 6 : 16);
+        c.gap = buf.sinceInput;
+        if (!rejudging) {
+            // v1.0.35: a spam begins at the clicks a second the spam assist starts at ("Starts at" of this gamemode), for the buffer too: there the
+            // assist takes over at once. With the assist off nobody does, so the clicks also have to come close together, several in a row.
+            buf.rapid = !spam::spamming(c.mode) ? 0 : c.spamHelps ? std::max(buf.rapid + 1, buf.spamStreak) : c.gap < c.spamGap ? buf.rapid + 1 : 0;
+            buf.sinceInput = 0;
+        }
         // Outside the wave the assist IS the buffer: it goes on deciding every click while you spam (without it a fast ball, swing or ship click
         // goes through untouched), waits no longer than your rhythm allows, and Full flies the ball, the UFO and the spider (engine_follow.cpp)
         c.spamGoesOn = c.spamHelps && !c.wave && buf.rapid >= buf.spamStreak;
@@ -218,7 +220,7 @@ namespace synca {
         bool groundIcon = c.p2 && (!air(c.p1) || !air(c.p2));
         bool rule = c.wave || c.ship || (((c.ball && buf.ballSmart) || (c.swing && buf.swingSmart)) && !groundIcon);
         if (!c.spamGoesOn && rule && buf.rapid >= buf.spamStreak) {
-            std::string why = fmt::format("spam ({} fast inputs in a row, gap < {}t)", buf.rapid, c.spamGap);
+            std::string why = fmt::format("spam (faster than the {} clicks a second the spam assist starts at)", studio.spam[c.mode].start);
             if (buf.queue.empty()) return pass(c, Who::You, why);
             queueCatchUp();   // (v1.0.32: they went out one tick apart, which made tiny double clicks)
             if (buf.queue.back().down != c.down) queueInput(buf.queue.back().ticksLeft + spam::leastStroke(c.down), c.down);
@@ -284,7 +286,7 @@ namespace synca {
         // v1.0.15: with the spam assist on, its cube settings decide (from how many clicks a second on, how long a click may wait)
         if ((studio.altOn ? c.spamHelps : buf.cubeSpam) && c.down && c.changed && cube && !buf.train && !(!nextOff && !c.p1->m_isOnGround && shapes::orbInReach(c.layer, c.p1, c.p2, st(60)))) {
             int gap = yourPressGap();
-            int slowest = std::max(1, st(240) / std::clamp(buf.cubeSpamCps, 3, 30));
+            int slowest = std::max(1, st(240) / std::max(1, studio.spam[SM_CUBE].start));
             // (v1.0.28: two quick clicks are no spam. A jump up and the next one over the spikes behind it was looked at for less than half its way)
             if (gap > 0 && (studio.altOn || (gap <= slowest && (nextOff || quickPresses(slowest) >= cubeSpamFrom)))) {
                 c.cubeSpam = gap;

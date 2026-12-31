@@ -1,3 +1,13 @@
+## v1.0.35
+- Ship straight fly: your clicks are planned together with your next ones, so one early click no longer pushes the ship off the line. In drops built from loose blocks and spikes it keeps the line across the holes.
+- BEST SHIP SETTINGS on the Straight Flight page sets the values that did best in the tests: gap size 120, strength 100, dead zone 1, drift 1, look ahead 100, 13 clicks a second.
+- The terminal says why you died: too late or too early and by how much, the mod waited wrong, or no single click could have saved it. The last 30 deaths stay on this PC (save folder, deaths), so a bad spot can be played again in a test.
+- Late click hints: a spot you clicked too late at three times or more tells you before you get there.
+- The buffer and the spam assist use one number: from "Starts at" on your clicks count as a spam for both. The old separate numbers (wave, ship and cube spam gap, inputs in a row) are gone.
+- Wave: the pattern lock no longer takes the place of a later click for this one. That held clicks up to 30 ticks too long in uneven parts.
+- Full in the swing and the UFO plans further ahead and no longer flies into dead ends.
+## v1.0.34
+- The GitHub button in the menu opens the new source code page. The old address did not exist any more.
 ## v1.0.33
 - Macro: recordings with respawns in practice mode play back exactly. They broke at the first respawn; those old recordings have to be made again.
 - Macro: Record and Play always begin at 0%. Pressed in the middle of a level, the level restarts by itself.

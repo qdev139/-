@@ -56,7 +56,7 @@ namespace synca {
     // click through, and nobody makes that turn. Now a click waits until your next ones, made where you usually make them, get the icon through.
     bool wayPlans(Click const& c) {
         bool mine = (c.p1->m_isShip && air::ship) || (c.p1->m_isSwing && (air::direct & 1) && buf.swingSmart) || (c.p1->m_isBird && air::ufo && (air::direct & 2) && buf.ufoSmart);
-        return mine && !nextOff && air::on && !c.p2 && !c.wave && buf.smart && !g_p2.active && !buf.train && !buf.lowLatency && !pathFollowActive() && buf.rapid < buf.spamStreak;
+        return mine && !nextOff && air::on && !c.p2 && !c.wave && buf.smart && !g_p2.active && !buf.train && !buf.lowLatency && !pathFollowActive() && (buf.rapid < buf.spamStreak || (c.p1->m_isShip && c.spamHelps));
     }
     Go stage::airWay(Click& c) {
         bool ship = c.p1->m_isShip;

@@ -7,6 +7,7 @@
 #include "practice_fix.hpp"
 #include "macro.hpp"
 #include "late_save.hpp"
+#include "death_log.hpp"
 #include "miss_meter.hpp"
 #include "stepper.hpp"
 #include "trigger_plan.hpp"
@@ -471,6 +472,7 @@ class $modify(BufBaseGameLayer, GJBaseGameLayer) {
                 clicksync::onRaw(down, !isPlayer1);
                 clickstats::onRaw(play, down, !isPlayer1);
                 miss::onRaw(play, down, isPlayer1);
+                deaths::onRaw(play, down, isPlayer1);
                 mc::onRawInput(play, down, isPlayer1);
                 // the click guide's SNAP holds an early press for the macro's step (and LET GO takes your late release)
                 if (mc::guide::onRawInput(play, down, isPlayer1)) return;

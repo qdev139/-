@@ -10,6 +10,7 @@ namespace synca::pfix {
             bool down = false;
             int mode = 0;
             bool joined = true;        // it follows the one before it directly
+            float before = -1.f;       // x of the edge before it (the pattern lock: also when that one is not locked)
         };
         // the way that is known
         std::vector<Edge> g_way;
@@ -78,6 +79,7 @@ namespace synca::pfix {
             g_lockWay.clear();
             for (auto const* p : in) {
                 Edge e = p->e;
+                e.before = p->before;
                 e.joined = !g_lockWay.empty() && p->before >= 0.f && g_lockWay.back().down != e.down && std::abs(g_lockWay.back().x - p->before) < 25.f;
                 g_lockWay.push_back(e);
             }
@@ -447,6 +449,12 @@ namespace synca::pfix {
         while (i < g_way.size() && (g_way[i].x < x - dx * st(10) || g_way[i].down != down || g_way[i].mode != SM_WAVE)) ++i;
         if (i >= g_way.size() || g_way[i].x > std::min(g_to, x + dx * (most + st(6)))) {
             if (buf.explain) say("{}: no {} known here", way.name, down ? "press" : "release");
+            return -1;
+        }
+        // v1.0.35: the edge before that place is still ahead of you, so it belongs to one of your next clicks and not to this one (the places in
+        // between are not locked yet: a release waited 30 ticks for the place of the next release)
+        if (g_way[i].before > x + dx * st(8)) {
+            if (buf.explain) say("{}: the {} {:.0f}t ahead is the place of a later click", way.name, down ? "press" : "release", (g_way[i].x - x) / dx);
             return -1;
         }
         // fast taps: a tap that comes much too early for its place is an extra one, it does not wait for the next one's

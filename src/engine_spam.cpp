@@ -677,7 +677,7 @@ namespace synca::spam {
                 bool was = m == SM_CUBE ? mod->getSettingValue<bool>("cube-spam")
                     : mod->getSavedValue<bool>(fmt::format("studio-alt-{}", SPAM_MODE_KEYS[m]), m != SM_ROBOT);
                 s.level = was ? level : L_OFF;
-                s.start = std::clamp(m == SM_CUBE ? static_cast<int>(mod->getSettingValue<int64_t>("cube-spam-cps")) : start, START_LOW, START_HIGH);
+                s.start = std::clamp(start, START_LOW, START_HIGH);
                 s.cps = std::clamp(cps, CPS_LOW, CPS_HIGH);
             }
             studio.spamOrbs = mod->getSavedValue<bool>("a2-orb-spam", true);

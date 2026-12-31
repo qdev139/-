@@ -282,11 +282,12 @@ namespace synca {
         return n;
     }
 
-    // two short phases in a row (9 presses a second and more): a spam, also before the CPS counter has seen enough clicks of it
+    // two short phases in a row (faster than the spam assist starts at): a spam, also before the CPS counter has seen enough clicks of it
     bool waveTapsFast() {
-        if (g_freshPhase < 0 || g_freshGap >= st(13)) return false;
+        int const half = st(120) / std::max(9, studio.spam[SM_WAVE].start);
+        if (g_freshPhase < 0 || g_freshGap >= half) return false;
         auto const& before = g_phase[g_freshPhase == 1 ? 0 : 1];
-        return before.count > 0 && before.gaps[0] < st(13);
+        return before.count > 0 && before.gaps[0] < half;
     }
 
     void waveRhythmForget() {

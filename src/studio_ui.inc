@@ -147,6 +147,8 @@ void BufferMenu::refreshSpecialPage() {
         }
         else if (m_tab == 11) {
             if (tag >= 300 && tag < 300 + FUN_COUNT) enabled = studio.fun[tag - 300];
+            else if (tag == 340) enabled = deaths::on();
+            else if (tag == 341) enabled = deaths::hintsOn();
         }
         else if (m_tab == 12) {
             if (tag == 600) enabled = display.on;
@@ -690,6 +692,10 @@ void BufferMenu::buildStraightPage() {
     addNote("Ship: your clicks wait a few ticks to keep you on the line. Wave:", y);
     y += 20.f;
     addNote("the spam assist keeps you in the middle (Alt Assist).", y);
+    y += 34.f;
+    auto* best = actionItem("BEST SHIP SETTINGS", menu_selector(BufferMenu::onStraightBest), 0, 220.f, 28.f, ccc4(204, 56, 172, 255));
+    best->setPosition(pagePoint(CONFIG_PANEL_X, y));
+    m_customMenu->addChild(best);
 
     y += 52.f;
     addLabel("SHIP GUARD (TIGHT SHIP CORRIDORS)", 888.f, y, 250.f, true);
@@ -773,6 +779,21 @@ void BufferMenu::buildFunPage() {
     addToggle(20, y);
     y += ROW;
     pageNote("After a death it says how far off your last click was: Too early! off by 0.94 frames. From 0.01 frames up to the ticks of that gamemode (Gamemodes tab).", pagePoint(PAD_L, y));
+    y += 62.f;
+    addLabel("WHY YOU DIED", 888.f, y, 240.f, true);
+    y += 34.f;
+    auto addSwitch = [&](int tag, char const* text, bool value) {
+        addPlate(y);
+        addLabel(text, PAD_L, y, 200.f, false);
+        auto* toggle = toggleItem(tag, menu_selector(BufferMenu::onStudioToggle), value, 60.f, 26.f);
+        toggle->setPosition(pagePoint(TOGGLE_X, y));
+        m_customMenu->addChild(toggle);
+        m_specialToggles.push_back(toggle);
+        y += ROW;
+    };
+    addSwitch(340, "Reasons in the terminal", deaths::on());
+    addSwitch(341, "Late click hints", deaths::hintsOn());
+    pageNote("The terminal says after each death if you were late, the mod waited wrong or no click could save it. The last 30 deaths are kept on this PC. Hints come at spots you were late at three times.", pagePoint(PAD_L, y));
     refreshSpecialPage();
 }
 
@@ -1681,6 +1702,8 @@ void BufferMenu::onStudioToggle(CCObject* sender) {
     else if (tag >= 300 && tag < 300 + FUN_COUNT) {
         mod->setSavedValue(fmt::format("studio-fun2-{}", tag - 300), !studio.fun[tag - 300]);
     }
+    else if (tag == 340) mod->setSavedValue("why-died", !deaths::on());
+    else if (tag == 341) mod->setSavedValue("late-hints", !deaths::hintsOn());
     else if (tag == 141) mod->setSavedValue("studio-ship-guard", !studio.shipGuard);
     else if (tag == 165) mod->setSavedValue("studio-route-assist", !studio.routeAssist);
     else if (tag == 140) mod->setSavedValue("studio-next-mode", !studio.nextModeHud);
@@ -1828,6 +1851,19 @@ void BufferMenu::onStraightToggle(CCObject*) {
     refreshSpecialPage();
     refresh();
     if (m_flight) m_flight->changed(7);
+}
+
+// the values that lived longest in the ship tests of v1.0.35 (loose drops, steps, curves; a fast and a slow, shaky player)
+void BufferMenu::onStraightBest(CCObject*) {
+    static constexpr std::pair<char const*, int> BEST[] = { { "studio-sf-strength", 100 }, { "studio-sf-dead", 1 }, { "studio-sf-room", 120 }, { "studio-sf-drift", 1 },
+        { "studio-sf-height", 0 }, { "studio-sf-look", 100 }, { "studio-sf-cps", 13 } };
+    for (auto const& [key, value] : BEST) Mod::get()->setSavedValue(key, static_cast<int64_t>(value));
+    Mod::get()->setSavedValue("studio-sf-enabled", true);
+    studioReadSettings();
+    refreshSpecialPage();
+    refresh();
+    if (m_flight) m_flight->changed(7);
+    Notification::create(trText("Best ship settings are on"), NotificationIcon::Success)->show();
 }
 
 void BufferMenu::onStageBands(CCObject*) {

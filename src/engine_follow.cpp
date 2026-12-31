@@ -9,9 +9,13 @@ namespace synca {
 
     namespace {
 
-        constexpr int LOOK = 170;        // how far the route reaches (240-ticks)
-        constexpr int GROW_AT = 120;     // it is grown when less than this is left of it
-        constexpr int FIRST_LOOK = 80;   // the first part of it, found inside your click
+        // how far the route reaches (240-ticks), below what is left of it it is grown, and the first part of it, found inside your click.
+        // v1.0.35: the swing and the UFO plan further, they flew into dead ends (the ball and the spider gain nothing by it)
+        struct Reach {
+            int look, growAt, first;
+        };
+        constexpr Reach SHORT { 170, 120, 80 }, LONG { 260, 200, 130 };
+        Reach const& reachOf(PlayerObject* p) { return p->m_isSwing || p->m_isBird ? LONG : SHORT; }
         constexpr int SEND_AHEAD = 4;    // a click of the route is handed to the queue this long before
         constexpr double TOO_SLOW_US = 22.0;   // a ghost tick this dear (a very crowded level): no route, the buffer has your clicks
         constexpr int FASTEST_FLIP = 3;
@@ -51,8 +55,8 @@ namespace synca {
         int followHold() { return f.quick || !spam::evenOn ? std::max(3, st(4)) : st(8); }
 
         // the time a tick may spend on the route: more when it is about to run out
-        double sliceMs(int left) {
-            double ms = left < st(40) ? 2.0 : left < st(70) ? 1.2 : 0.7;
+        double sliceMs(int left, bool wide) {
+            double ms = left < st(wide ? 60 : 40) ? 2.0 : left < st(wide ? 110 : 70) ? 1.2 : 0.7;
             return buf.light ? ms * 1.6 : ms;
         }
 
@@ -159,7 +163,7 @@ namespace synca {
             // kill you is left out
             bool slower = !spam::spamming(studioModeOf(p1));
             if (down && ((!search.on && f.flips.empty()) || slower) && buf.queue.empty() && !buf.appliedInput && f.coverage - tickCount > st(40) &&
-                yoursLives(layer, p1, tickCount + 1, std::min(f.coverage, tickCount + st(FIRST_LOOK)))) {
+                yoursLives(layer, p1, tickCount + 1, std::min(f.coverage, tickCount + st(reachOf(p1).first)))) {
                 say("spam assist FULL off: {}, the input is yours ({:.1f} ms the most in a tick)", slower ? "you slowed down" : "the way needs no clicks here", f.topMs);
                 f = Follow {};
                 search = TapSearch {};
@@ -182,12 +186,12 @@ namespace synca {
         int now = tickCount + 1;
         f = Follow {};
         if (!down) f.flips.push_back(now);   // (you let go: the way begins with that)
-        look(layer, p1, now, now + st(FIRST_LOOK));
+        look(layer, p1, now, now + st(reachOf(p1).first));
         search.step(layer, p1, now, buf.light ? 5.0 : 3.0);
         if (spam::evenOn && !search.on && !search.survives) {
             auto calm = search;
             f.quick = true;
-            look(layer, p1, now, now + st(FIRST_LOOK));
+            look(layer, p1, now, now + st(reachOf(p1).first));
             search.step(layer, p1, now, buf.light ? 4.0 : 2.0);
             if (search.bestReach <= calm.bestReach) {
                 search = calm;
@@ -251,7 +255,7 @@ namespace synca {
         }
         else if (search.on) {
             if (agrees(search.route)) {
-                if (search.step(layer, p1, now, sliceMs(left))) {
+                if (search.step(layer, p1, now, sliceMs(left, p1->m_isSwing || p1->m_isBird))) {
                     bool longer = search.bestReach > f.coverage || search.survives;
                     if (longer && take(now)) {
                         if (buf.explain) say("route: to +{}t: clicks at +{}t ({} runs)", f.coverage - now, flipsText(now), search.runs);
@@ -266,8 +270,8 @@ namespace synca {
                 f.nextSearch = now;
             }
         }
-        else if (left < st(GROW_AT) && now >= f.nextSearch) {
-            look(layer, p1, now, now + st(LOOK));
+        else if (left < st(reachOf(p1).growAt) && now >= f.nextSearch) {
+            look(layer, p1, now, now + st(reachOf(p1).look));
             if (!search.on && !take(now)) f.nextSearch = now + st(4);
         }
         double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();

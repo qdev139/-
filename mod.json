@@ -4,7 +4,7 @@
     "win": "2.2081",
     "android": "2.2081"
     },
-  "version": "v1.0.33",
+  "version": "v1.0.35",
   "id": "dd3v.synca",
   "name": "でいびっど",
   "developer": "DD3V",
@@ -143,22 +143,6 @@
       "description": "After each input, compare where the prediction said you'd go with where you actually went, and log the biggest gap in the in-game console (F9). Use it to see how precise the predictions are on a level.",
       "default": false
     },
-    "wave-spam-gap": {
-      "type": "int",
-      "name": "Wave spam: max gap (ticks)",
-      "description": "Presses/releases closer together than this count as spam. After 'Spam: inputs in a row' of them, wave inputs go straight to the game until you pause. 16 ticks = 4 frames at 60fps (about 7 clicks/sec). Raise it if spam still gets buffered, lower it if tight wave parts stop being buffered.",
-      "default": 16,
-      "min": 4,
-      "max": 40
-    },
-    "wave-spam-streak": {
-      "type": "int",
-      "name": "Spam: inputs in a row",
-      "description": "How many fast presses/releases in a row it takes before spam goes straight to the game (wave, ship, and smart UFO / ball / swing). Lower = spam is let through sooner; higher = more fast inputs are still buffered.",
-      "default": 3,
-      "min": 2,
-      "max": 6
-    },
     "orb-safety": {
       "type": "bool",
       "name": "Orb safety",
@@ -279,14 +263,6 @@
       "description": "For a cube you click fast (8-10 clicks per second). The normal cube look-ahead cannot be used there: the ghost jumps once and then does nothing, so it always dies at the next spike that YOUR next click would clear, and no click gets buffered. With this on, while you spam the look-ahead is cut to the gap between your own clicks (plus the margin below) and a click is only moved by a short wait, so the rhythm of the spam stays yours.",
       "default": true
     },
-    "cube-spam-cps": {
-      "type": "int",
-      "name": "Cube spam starts at (CPS)",
-      "description": "Cube spam method: from this many clicks per second (four quick clicks in a row) the method takes over. 6 = a click about every 40 ticks or faster. Slower clicking uses the normal cube look-ahead.",
-      "default": 6,
-      "min": 3,
-      "max": 30
-    },
     "cube-spam-margin": {
       "type": "int",
       "name": "Cube spam look-ahead margin (ticks)",
@@ -336,7 +312,7 @@
     "wave-fast-help": {
       "type": "bool",
       "name": "Help fast wave clicks",
-      "description": "With the spam assist off the buffer still delays fast wave clicks (9 a second and more) to a tick that lives. Off: with the spam assist off, wave clicks that fast go to the game exactly as you make them.",
+      "description": "With the spam assist off the buffer still delays fast wave clicks (from the clicks a second the spam assist starts at) to a tick that lives. Off: with the spam assist off, wave clicks that fast go to the game exactly as you make them.",
       "default": true
     },
     "best-effort-buffer": {
@@ -399,14 +375,6 @@
       "description": "At a spot where level memory has seen you die 2+ times, an input that is only safe if your next input comes in time (wave / ship / UFO / spider) gets the small delay that pushes the crash furthest away, so you have more time to react. Normal play elsewhere is not affected. Needs Level memory.",
       "default": true
     },
-    "ship-spam-gap": {
-      "type": "int",
-      "name": "Ship: spam gap (ticks)",
-      "description": "Ship is steered by feathering, so only taps closer together than this count as spam and go straight through. The normal spam gap (16) made almost every ship input spam, so ship was barely buffered. 4 ticks = 1 frame at 60fps.",
-      "default": 6,
-      "min": 2,
-      "max": 40
-    },
     "ball-smart": {
       "type": "bool",
       "name": "Ball: smart flips",
@@ -449,7 +417,7 @@
       "description": "Hides the 'the mod | stage' label at the bottom-left of levels. It still shows while a custom Physics TPS is active, and the AUTO INPUTS ON tag is not affected.",
       "default": false
     },
-    "social-github": { "type": "string", "name": "Socials: GitHub link", "description": "Opens from the bar of the menu.", "default": "https://github.com/qdev139/Synca-Input-Buffer" },
+    "social-github": { "type": "string", "name": "Socials: GitHub link", "description": "Opens from the bar of the menu.", "default": "https://github.com/qdev139/-" },
     "social-tiktok": { "type": "string", "name": "Socials: TikTok link", "description": "Opens from the bar of the menu.", "default": "https://www.tiktok.com/@synca08" },
     "social-discord": { "type": "string", "name": "Socials: Discord link", "description": "Opens from the bar of the menu.", "default": "https://discord.gg/GnCNT2uCZZ" },
     "performance-mode": {
