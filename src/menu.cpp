@@ -15,6 +15,8 @@
 #include <Windows.h>
 #endif
 #include "synca.hpp"
+#include "updater.hpp"
+#include "late_save.hpp"
 #include "spam.hpp"
 #include "straight.hpp"
 #include "theme_view.hpp"
@@ -87,7 +89,7 @@ constexpr char const* JUMP_LABELS[] = {
     "Adaptive buffer",
     "Performance guard",
     "Panels: normal, liquid glass, frosted",
-    "Layouts: classic, tower, orbit, cockpit",
+    "Layouts: classic, tower, orbit, cockpit, mirror, spotlight, console, halo",
     "Theme music",
     "Theme sounds"
 };
@@ -351,7 +353,6 @@ private:
     float m_scaleX = 1.f;
     float m_scaleY = 1.f;
     CCPoint m_openPosition = CCPointZero;
-    CCDrawNode* m_graphNode = nullptr;
     CCLabelBMFont* m_graphInfo = nullptr;
     CCLabelBMFont* m_graphForecast = nullptr;
     HexField* m_calib = nullptr;     // the calibration's playfield while its page is open
@@ -359,8 +360,8 @@ private:
     bool m_calibDone = false;
     bool m_closing = false;
     bool m_helpOpen = false;
-    // FULL effects on a PC: a soft glow that follows the mouse and a trail of sparkles (a small pool that is reused)
-    CCSprite* m_cursorGlow = nullptr;
+    // what a click does and, on a PC, a soft light that follows the mouse; FULL effects: a trail of sparkles too (a small pool that is reused)
+    view::CursorLight* m_cursor = nullptr;
     std::vector<CCSprite*> m_trail;
     size_t m_trailNext = 0;
     CCPoint m_lastMouse = CCPointZero;
@@ -780,15 +781,7 @@ private:
     void buildStudioPage();
     void onUpdate(CCObject* sender) {
         synca::theme::notePress(typeinfo_cast<CCNode*>(sender));
-        auto* scene = CCDirector::get()->getRunningScene();
-        int before = scene ? static_cast<int>(scene->getChildrenCount()) : 0;
-        geode::openInfoPopup(Mod::get());
-        // the popup Geode opens: the button grows into it
-        if (scene && static_cast<int>(scene->getChildrenCount()) > before) {
-            if (auto* alert = typeinfo_cast<FLAlertLayer*>(scene->getChildren()->lastObject()); alert && alert->m_mainLayer) {
-                synca::theme::morphInto({ alert->m_mainLayer }, synca::theme::screenRect(alert->m_mainLayer, 1.f));
-            }
-        }
+        synca::updater::check();
     }
     void buildCalibration();
     void onCalibStop(CCObject* sender);
@@ -862,6 +855,13 @@ public:
     void onDisplaySlider(int which, float value);
     void onDisplayReset(CCObject*);
     void buildGraphPage();
+    void buildLatePage();                // (pages_ui.inc)
+    void showLate();
+    void lateSet(int index, int value);
+    void onLateStep(CCObject* sender);
+    CCLabelBMFont* m_lateName = nullptr;
+    CCNode *m_lateFilm = nullptr, *m_lateWave = nullptr;   // the film of the wave and the one of the other gamemodes
+    int m_lateMode = SM_WAVE;               // the gamemode the film of the Late click page shows
     void drawRhythmGraph();
     void onCalibStart(CCObject* sender);
     void onCalibApply(CCObject* sender);
@@ -1464,7 +1464,7 @@ public:
             case 19: return "Themes, your own picture and character, fonts, the HUD and how the menu moves.";
             case 20: return "One key records your level and makes the video, with every click where the game took it.";
             case 21: return "Stages that change with your progress in the level.";
-            case 23: return "A press that came a moment too late is played a few ticks earlier.";
+            case 23: return "A press that came a moment too late still gets you past the hit.";
             case 22: return "Your quick settings, the macro panel and every window of the mod.";
             default: return "";
         }
@@ -1594,33 +1594,6 @@ public:
 
     void onSecret(CCObject*) {
         playSecretVideo();
-    }
-
-    // the website's click burst: pink, white, yellow and violet sparks fly out and fade
-    void clickBurst(CCPoint at, int count = 16) {
-        if (studio.fxLevel < 2 || !m_mainLayer) return;
-        static constexpr ccColor3B COLORS[6] = { { 255, 46, 166 }, { 255, 92, 200 }, { 255, 196, 238 }, { 255, 255, 255 }, { 255, 233, 122 }, { 182, 107, 255 } };
-        auto unit = [] { return static_cast<float>(std::rand() % 1000) / 999.f; };
-        for (int i = 0; i < count; ++i) {
-            CCSprite* spark = nullptr;
-            if (i % 3 == 0) spark = CCSprite::create("sparkle.png"_spr);
-            else spark = CCSprite::create("synca-dot-glow.png"_spr);
-            if (!spark) continue;
-            spark->setBlendFunc({ GL_SRC_ALPHA, GL_ONE });
-            spark->setColor(COLORS[std::rand() % 6]);
-            float size = 5.f + 9.f * unit();
-            float scale = size / std::max(1.f, spark->getContentSize().width);
-            spark->setScale(scale);
-            spark->setPosition(at);
-            float angle = 6.2831853f * unit();
-            float speed = 36.f + 80.f * unit();
-            float seconds = 0.5f + 0.4f * unit();
-            spark->runAction(CCSequence::create(
-                CCSpawn::create(CCEaseOut::create(CCMoveBy::create(seconds, { std::cos(angle) * speed, std::sin(angle) * speed - 14.f }), 2.f),
-                    CCFadeTo::create(seconds, 0), CCScaleTo::create(seconds, scale * 0.2f), nullptr),
-                CCRemoveSelf::create(), nullptr));
-            m_mainLayer->addChild(spark, 152);
-        }
     }
 
     void onSearchHint(CCObject*) {
@@ -1825,7 +1798,7 @@ public:
         }
         // over the tabs: they move
         if (m_strip && this->overStrip(mouse)) {
-            m_strip->scrollBy(dir * (s_layout == L_CLASSIC || s_layout == L_COCKPIT ? 130.f : 76.f));
+            m_strip->scrollBy(dir * (s_layout == L_TOWER || s_layout == L_MIRROR || s_layout == L_ORBIT ? 76.f : 130.f));
             return;
         }
         if (m_ring && m_customScroll && m_customScroll->isVisible()) {   // the themes: their ring turns
@@ -1841,7 +1814,7 @@ public:
         m_barDrag = -1;
         if (m_closing || m_captureKeyIndex >= 0) return true;
 #ifndef GEODE_IS_WINDOWS
-        clickBurst(m_mainLayer->convertToNodeSpace(touch->getLocation()));
+        if (m_cursor) m_cursor->click(m_cursor->convertToNodeSpace(touch->getLocation()));
 #endif
         takeBar(touch);
         return true;
@@ -2308,7 +2281,6 @@ protected:
         m_mainLayer->setPosition({ 0.f, 0.f });
         this->addChild(m_mainLayer);
         // v1.64.0: a ring of light from each click (over everything, never taking the click)
-        if (auto* ripple = synca::theme::makeRippleLayer()) this->addChild(ripple, 500);
 
         // everything behind the menu reaches the edges of the screen, whatever its shape
         float fit = std::max(0.01f, std::min(win.width / WIDTH, win.height / HEIGHT));
@@ -2448,29 +2420,21 @@ protected:
 #ifdef GEODE_IS_WINDOWS
         schedule(schedule_selector(BufferMenu::onUiPoll), 0.f);
 #endif
+        if (studio.fxLevel >= 1 && synca::motion::settings.quality > 0) {
+            m_cursor = view::CursorLight::create();
+            this->addChild(m_cursor, 500);   // (over the windows of the menu too)
 #ifndef GEODE_IS_MOBILE
-        if (studio.fxLevel >= 2) {
-            // FULL effects on a PC: a glow follows the mouse and sparkles trail behind it
-            m_cursorGlow = CCSprite::create("sparkle.png"_spr);
-            if (m_cursorGlow) {
-                m_cursorGlow->setBlendFunc({ GL_SRC_ALPHA, GL_ONE });
-                m_cursorGlow->setColor(themeColor({ 255, 110, 210 }));
-                m_cursorGlow->setOpacity(60);
-                m_cursorGlow->setScale(2.8f);
-                m_cursorGlow->setPosition({ -400.f, -400.f });
-                m_mainLayer->addChild(m_cursorGlow, 150);
-                for (int i = 0; i < 36; ++i) {
-                    auto* spark = CCSprite::create("sparkle.png"_spr);
-                    if (!spark) break;
-                    spark->setBlendFunc({ GL_SRC_ALPHA, GL_ONE });
-                    spark->setOpacity(0);
-                    m_mainLayer->addChild(spark, 151);
-                    m_trail.push_back(spark);
-                }
-                schedule(schedule_selector(BufferMenu::onCursorFx), 0.f);
+            for (int i = 0; studio.fxLevel >= 2 && i < 36; ++i) {
+                auto* spark = CCSprite::create("sparkle.png"_spr);
+                if (!spark) break;
+                spark->setBlendFunc({ GL_SRC_ALPHA, GL_ONE });
+                spark->setOpacity(0);
+                m_mainLayer->addChild(spark, 151);
+                m_trail.push_back(spark);
             }
-        }
+            schedule(schedule_selector(BufferMenu::onCursorFx), 0.f);
 #endif
+        }
         // v1.72.2 the first time the menu opens: the tutorial
         if (!Mod::get()->getSavedValue<bool>("tutorial-done", false)) {
             Ref<BufferMenu> self = this;
@@ -2482,24 +2446,22 @@ protected:
     }
 
     void onCursorFx(float dt) {
-        if (!m_cursorGlow || m_closing || !m_mainLayer) return;
+        if (!m_cursor || m_closing || !m_mainLayer) return;
+        bool down = false;
+        m_cursor->setScale(m_mainLayer->getScale());
+        CCPoint light = m_cursor->convertToNodeSpace(geode::cocos::getMousePos());
         CCPoint mouse = m_mainLayer->convertToNodeSpace(geode::cocos::getMousePos());
 #ifdef GEODE_IS_WINDOWS
-        {
-            // the website bursts sparks at every click; the buttons swallow the touch, so the mouse button is read here instead
-            bool down = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
-            if (down && !m_mouseWasDown) clickBurst(mouse);
-            m_mouseWasDown = down;
-        }
+        // (the buttons swallow the touch, so the mouse button is read here)
+        down = synca::terminal::testButton >= 0 ? synca::terminal::testButton > 0 : (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+        if (down && !m_mouseWasDown) m_cursor->click(light);
+        m_mouseWasDown = down;
 #endif
+        m_cursor->mouse(light, down);
         if (!m_mouseSeen) {
             m_mouseSeen = true;
             m_lastMouse = mouse;
-            m_cursorGlow->setPosition(mouse);
         }
-        CCPoint at = m_cursorGlow->getPosition();
-        float ease = std::min(1.f, dt * 9.f);
-        m_cursorGlow->setPosition({ at.x + (mouse.x - at.x) * ease, at.y + (mouse.y - at.y) * ease });
         m_trailClock += dt;
         float moved = std::hypot(mouse.x - m_lastMouse.x, mouse.y - m_lastMouse.y);
         if (moved > 4.f && m_trailClock >= 0.03f && !m_trail.empty()) {

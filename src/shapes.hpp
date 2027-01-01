@@ -43,7 +43,10 @@ namespace synca::shapes {
     float unitsPerSecond(float playerSpeed);
 
     // the free heights around the icon, tick by tick (+-1e9 = open), for the straight fly
-    bool freeAround(PlayLayer* layer, PlayerObject* p, int ticks, std::vector<std::pair<float, float>>& out);
+    // v1.0.39: it goes on through speed, gravity and size portals; `turns` = how the icon flies in each of these ticks
+    struct Turn { bool upside = false, mini = false; };
+    inline bool pastPortals = true;   // (test bench: false = the look ends at the first portal, as before v1.0.39)
+    bool freeAround(PlayLayer* layer, PlayerObject* p, int ticks, std::vector<std::pair<float, float>>& out, std::vector<Turn>& turns);
 
     // ORBS: is an orb within reach of the next `ticks` ticks (no = no ghost probe for this press)
     bool orbInReach(PlayLayer* layer, PlayerObject* p1, PlayerObject* p2, int ticks);

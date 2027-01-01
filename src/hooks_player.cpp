@@ -5,6 +5,7 @@
 #include "straight.hpp"
 #include "game_state.hpp"
 #include "macro_session.hpp"
+#include "late_save.hpp"
 
 using namespace synca;
 
@@ -22,7 +23,9 @@ class $modify(BufPlayerObject, PlayerObject) {
 
     void update(float dt) {
         if (buf.simulating) {
+            float before = getPositionY();
             PlayerObject::update(dt);
+            late::bendStep(this, before);
             return;
         }
         auto* layer = GameManager::get()->m_playLayer;
@@ -113,8 +116,10 @@ class $modify(BufPlayerObject, PlayerObject) {
             buf.inRealUpdate = true;
         }
         auto updateStart = std::chrono::steady_clock::now();
+        float before = getPositionY();
         PlayerObject::update(dt);
         if (isP1) {
+            late::bendStep(this, before);
             sched::costNow().update += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - updateStart).count();
             sched::endTick(CCDirector::get()->getDeltaTime() * 1000.f);   // the lag map (when on)
             benchStep(this);

@@ -2,11 +2,11 @@
 .SYNOPSIS
   Prepares the songs, pictures and the video loop of the themes EVERLASTING ETERNITY, ECHOES OF MEMORIA and DEMON SHOT from the owner's own
   files, with what Windows brings (no ffmpeg). Writes resources/synca-song-*.mp3, synca-*-bg.jpg and synca-demon-loop.mp4.
-    powershell -NoProfile -ExecutionPolicy Bypass -File tools/make-theme-media.ps1 -From <folder> [-Only songs|video|pictures]
+    powershell -NoProfile -ExecutionPolicy Bypass -File tools/make-theme-media.ps1 -From <folder> [-Only songs|video|pictures|alya]
 #>
-param([Parameter(Mandatory = $true)][string]$From, [string]$Only = "", [double]$Start = 70, [double]$Length = 24)
+param([Parameter(Mandatory = $true)][string]$From, [string]$Only = "", [double]$Start = 70, [double]$Length = 24, [int]$Rate = 900000, [string]$To = "")
 $ErrorActionPreference = "Stop"
-$out = Join-Path (Split-Path $PSScriptRoot -Parent) "resources"
+$out = if ($To) { $To } else { Join-Path (Split-Path $PSScriptRoot -Parent) "resources" }
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 [void][Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
 [void][Windows.Media.Transcoding.MediaTranscoder, Windows.Media.Transcoding, ContentType = WindowsRuntime]
@@ -61,4 +61,14 @@ if (-not $Only -or $Only -eq "pictures") {
         $b.Save((Join-Path $out $pair[1]), $codec, $q); $b.Dispose()
         "wrote {0} ({1:n0} KB)" -f $pair[1], ((Get-Item (Join-Path $out $pair[1])).Length / 1KB)
     }
+}
+# ALYA: her video without its sound and without the other channel's logo at the end, and the song, 0.04 s in, where the video begins
+if ($Only -eq "alya") {
+    $f = [Windows.Media.MediaProperties.MediaEncodingProfile]::CreateMp4([Windows.Media.MediaProperties.VideoEncodingQuality]::HD720p)
+    $f.Audio = $null
+    $f.Video.Width = 1280; $f.Video.Height = 720
+    $f.Video.Bitrate = $Rate
+    $f.Video.FrameRate.Numerator = 25; $f.Video.FrameRate.Denominator = 1
+    Convert-Media (Join-Path $From "kawaikute gomen video.mp4") (Join-Path $out "synca-alya.mp4") $f 0 89.6
+    Convert-Media (Join-Path $From "Kawaikute Gomen.mp3") (Join-Path $out "synca-song-alya.mp3") (Get-Mp3Format 192000) 0.039 89.639
 }

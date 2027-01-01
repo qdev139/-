@@ -572,7 +572,7 @@ namespace synca {
     void airTick(PlayerObject* p1);
     int landingRelease(PlayLayer* layer, PlayerObject* p1, int reach);
     int orbRelease(PlayLayer* layer, PlayerObject* p1, int reach);
-    inline bool orbKeep = true, cliffNow = true, tapNow = true, wallNow = true, robotLiftOn = true;   // (test bench: false = as before v1.0.31)
+    inline bool orbKeep = true, cliffNow = true, tapNow = true, wallNow = true, robotLiftOn = true, robotHigher = true, cliffNext = true, moversOnce = true, moversDue = true;   // (test bench: false = as before v1.0.31)
     std::vector<CCPoint> recordRun(PlayLayer* layer, PlayerObject* p1, PlayerObject* p2, bool dual, int delay, bool down, int horizon, int releaseAfter, bool* died = nullptr, bool traceThroughHits = false, int* collisionAt = nullptr);
     inline std::vector<CCRect> hazardRects;
     inline std::vector<CCRect> solidRects;
@@ -597,6 +597,7 @@ namespace synca {
     // orb a click of yours got it, the same click from the buffer did not. While a click waits, that is done right after it is sent (hooks_player.cpp)
     inline int orbGrid = 1;          // (test bench: 0 = as before v1.0.28, see nextTry in engine_hold.cpp)
     inline int ringsLate = 1;        // (test bench: 0 = as before)
+    inline bool waveRoomOn = true;   // (test bench: false = as before v1.0.38)
     inline bool spamJumps = true;    // (test bench: false = as before v1.0.31)
     inline int cubeSpamFrom = 4;     // (test bench: 2 = as before v1.0.28)
     // ticks between your last two presses (the one being decided counts), or -1

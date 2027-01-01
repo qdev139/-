@@ -394,22 +394,19 @@ namespace term {
             line(synca::trText(none ? "Play a level: what the buffer does with your clicks is written here." : "The other lines are under All."), synca::fontBody(), -80.f, 24.f, 1.45f);
         }
     };
-    // THE LAG MAP: six jobs, a bar for the usual time and a mark for the worst one (a full bar is 4 ms: a spike)
+    // THE LAG MAP: six jobs, a dial for the usual time and a stone outside of it for the worst one (a full dial is 4 ms: a spike)
     class LagBars : public CCNode {
-        CCDrawNode* m_draw = nullptr;
         CCLabelBMFont* m_head = nullptr;
-        std::array<CCLabelBMFont*, 6> m_text {};
-        std::array<float, 6> m_mean {}, m_worst {};
+        std::array<CCLabelBMFont*, 6> m_mean {}, m_worst {};
+        std::array<view::Dial*, 6> m_dial {};
         sched::LagView m_view;
-        float m_w = 0.f, m_h = 0.f, m_wait = 0.f, m_t = 0.f;
-        CCPoint spot(int i) const { return CCPoint(24.f + static_cast<float>(i / 3) * (m_w - 28.f) / 2.f, m_h - 66.f - 38.f * static_cast<float>(i % 3)); }
+        float m_w = 0.f, m_h = 0.f, m_wait = 0.f;
+        static float part(double ms) { return static_cast<float>(std::sqrt(std::clamp(ms / 4.0, 0.0, 1.0))); }
     public:
         static LagBars* create(float w, float h) {
             auto* b = view::made(new LagBars());
             b->m_w = w;
             b->m_h = h;
-            b->m_draw = CCDrawNode::create();
-            b->addChild(b->m_draw, 1);
             auto text = [&](CCPoint at, CCPoint anchor, ccColor3B color) {
                 auto* l = CCLabelBMFont::create(" ", synca::fontBody());
                 l->setUserData(reinterpret_cast<void*>(1));
@@ -420,53 +417,43 @@ namespace term {
                 return l;
             };
             b->m_head = text({ w - 24.f, h - 25.f }, { 1.f, 0.5f }, { 255, 236, 250 });
-            float half = (w - 28.f) / 2.f - 30.f;
             for (int i = 0; i < 6; ++i) {
-                auto at = b->spot(i);
+                auto n = static_cast<size_t>(i);
+                float x = w / 6.f * (static_cast<float>(i) + 0.5f);
+                auto* dial = view::Dial::create(40.f, 0.06f * static_cast<float>(i), [b, n] { return part(b->m_view.mean[n]); }, [b, n] { return part(b->m_view.worst[n]); }, 3.f);
+                dial->setPosition({ x, 126.f });
+                b->addChild(dial, 1);
+                b->m_dial[n] = dial;
                 auto* name = CCLabelBMFont::create(synca::trText(sched::jobName(i)).c_str(), synca::fontDisplay());
                 name->setUserData(reinterpret_cast<void*>(1));
-                synca::fitLabel(name, half * 0.5f, 20.f, 0.5f, 0.26f, false);
-                name->setAnchorPoint({ 0.f, 0.5f });
-                name->setPosition(at);
+                synca::fitLabel(name, w / 6.f - 20.f, 20.f, 0.5f, 0.26f, false);
+                name->setAnchorPoint({ 0.5f, 0.5f });
+                name->setPosition({ x, 56.f });
                 name->setColor({ 255, 236, 250 });
                 b->addChild(name, 2);
-                b->m_text[static_cast<size_t>(i)] = text(at + CCPoint(half, 0.f), { 1.f, 0.5f }, themeColor({ 255, 196, 236 }));
+                b->m_mean[n] = text({ x, 126.f }, { 0.5f, 0.5f }, { 255, 255, 255 });
+                b->m_worst[n] = text({ x, 30.f }, { 0.5f, 0.5f }, themeColor({ 255, 196, 236 }));
             }
             b->update(0.f);
             return b;
         }
         void update(float dt) override {
-            m_t += dt;
             m_wait -= dt;
-            if (m_wait <= 0.f) {
-                m_wait = 0.25f;
-                m_view = sched::lagView();
-                m_head->setString(m_view.ticks ? fmt::format("{}   {} ticks, {} spikes, frame {:.1f} ms (worst {:.0f})", m_view.level, m_view.ticks, m_view.spikes, m_view.frameMean, m_view.frameWorst).c_str()
-                    : synca::trText("Play a level: its numbers come here.").c_str());
-                synca::fitLabel(m_head, m_w * 0.62f, 22.f, 1.4f, 0.5f, false);
-                m_head->setAnchorPoint({ 1.f, 0.5f });
-                for (size_t i = 0; i < 6; ++i) {
-                    m_text[i]->setString(m_view.ticks ? fmt::format("{:.3f} ms   worst {:.2f}", m_view.mean[i], m_view.worst[i]).c_str() : "-");
-                    synca::fitLabel(m_text[i], 210.f, 20.f, 1.35f, 0.5f, false);
-                    m_text[i]->setAnchorPoint({ 1.f, 0.5f });
-                }
-            }
-            float k = view::still() ? 1.f : 1.f - std::exp(-std::min(dt, 0.05f) * 6.f);
-            auto part = [](double ms) { return static_cast<float>(std::sqrt(std::clamp(ms / 4.0, 0.0, 1.0))); };
-            ccColor4F none { 0.f, 0.f, 0.f, 0.f };
-            m_draw->clear();
-            float half = (m_w - 28.f) / 2.f - 30.f;
-            for (int i = 0; i < 6; ++i) {
-                auto n = static_cast<size_t>(i);
-                m_mean[n] += (part(m_view.mean[n]) - m_mean[n]) * k;
-                m_worst[n] += (part(m_view.worst[n]) - m_worst[n]) * k;
-                auto at = spot(i) + CCPoint(0.f, -15.f);
-                m_draw->drawRect(at, at + CCPoint(half, 5.f), neonPremul({ 1.f, 1.f, 1.f, 0.09f }), 0.f, none);
-                auto lit = m_view.worst[n] > 4.0 ? broken() : view::good();
-                m_draw->drawRect(at, at + CCPoint(half * m_worst[n], 5.f), view::tone(lit, 0.30f), 0.f, none);
-                m_draw->drawRect(at, at + CCPoint(half * m_mean[n], 5.f), view::tone(lit, 0.95f), 0.f, none);
-                float x = at.x + half * m_worst[n];
-                m_draw->drawRect({ x - 1.f, at.y - 2.f }, { x + 1.f, at.y + 7.f }, view::tone({ 255, 255, 255 }, 0.75f + 0.2f * std::sin(m_t * 3.f + static_cast<float>(i))), 0.f, none);
+            if (m_wait > 0.f) return;
+            m_wait = 0.25f;
+            m_view = sched::lagView();
+            m_head->setString(m_view.ticks ? fmt::format("{}   {} ticks, {} spikes, frame {:.1f} ms (worst {:.0f})", m_view.level, m_view.ticks, m_view.spikes, m_view.frameMean, m_view.frameWorst).c_str()
+                : synca::trText("Play a level: its numbers come here.").c_str());
+            synca::fitLabel(m_head, m_w * 0.62f, 22.f, 1.4f, 0.5f, false);
+            m_head->setAnchorPoint({ 1.f, 0.5f });
+            for (size_t i = 0; i < 6; ++i) {
+                bool spike = m_view.worst[i] > 4.0;
+                m_dial[i]->markColor = spike ? broken() : view::late();
+                m_mean[i]->setString(m_view.ticks ? fmt::format("{:.2f} ms", m_view.mean[i]).c_str() : "-");
+                synca::fitLabel(m_mean[i], 54.f, 24.f, 1.5f, 0.5f);
+                m_worst[i]->setString(m_view.ticks ? fmt::format("{} {:.2f} ms", synca::trText("worst"), m_view.worst[i]).c_str() : " ");
+                synca::fitLabel(m_worst[i], m_w / 6.f - 20.f, 20.f, 1.35f, 0.5f);
+                m_worst[i]->setColor(spike ? broken() : view::late());
             }
         }
     };

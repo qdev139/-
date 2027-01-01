@@ -8,7 +8,7 @@ public static class ThemeSounds {
     const int SR = Bus.SR;
     public static readonly string[] Names = { "hex", "ink", "city", "wind", "shrine", "starfall", "forest", "petal", "snow", "firework", "heart", "rain", "plain",
         "night", "aurora", "cyber", "neon", "glass", "space", "dream", "flower", "pastel", "film", "camera", "hole", "galaxy", "whale", "code", "fire", "cube",
-        "bells", "choir", "china", "prism", "thunder", "eternity", "memoria", "demon", "flow", "metal" };
+        "bells", "choir", "china", "prism", "thunder", "eternity", "memoria", "demon", "flow", "metal", "candy" };
 
     // ------------------------------------------------------------------------------------------------ more instruments
     // a voice whose pitch follows `hz` (u = 0..1), with overtones that fall off by `soft`
@@ -255,6 +255,11 @@ public static class ThemeSounds {
                 b = new Bus(4.0, false);
                 Bell(b, 0.05, 38, 0.9, 1.5, 0); Bell(b, 0.06, 44.6, 0.4, 1.0, 0.4); Voice(b, 0.2, 3.0, delegate(double u) { return 92 + 9 * Math.Sin(u * 7); }, 0.05, 0.9, 1.4, 12, 0.5, -0.7, 0.7); b.Air(0.1, 3.0, 380, 900, 5, 0.6, 1.2, 0.9, 0.7, -0.7, 4); b.Sweep(0, 2.4, 62, 33, 0.4, 0.8, 0.005, 0.8);
                 return Wet(b, 1.1, 3.6, 1.7);
+            case "candy": // the wrapper rustles, pop, a toy piano runs up
+                b = new Bus(2.8, false);
+                Crackle(b, 0, 0.30, 90, 5600, 0.9, 12); b.Sweep(0.30, 0.07, 420, 1250, 0.6, 0.8, 0.001, 0.018);
+                Run(b, 0.34, 0.085, new[] { 76, 80, 83, 88, 92, 95, 100 }, 0.30, 0.22, 1.1); foreach (int m in new[] { 64, 68, 71, 76 }) b.Pad(0.34, 0.7, m, 0.18, 0.05, 1.1, m); b.Sweep(0.98, 0.06, 900, 1900, 0.6, 0.45, 0.001, 0.015); b.Sweep(1.14, 0.06, 900, 2100, 0.6, 0.40, 0.001, 0.015);
+                return Wet(b.Add(b.Echo(0.17, 0.35, 0.4), 0.30), 0.8, 1.8, 1.1);
             default: // the hexagons lock into each other: three stone clicks, a rising fifth
                 b = new Bus(2.6, false);
                 foreach (double t in new[] { 0.0, 0.10, 0.20 }) { b.Sweep(t, 0.07, 380 + 500 * t, 150 + 300 * t, 0.5, 0.6, 0.001, 0.02); b.Glass(t, 85 + 30 * t, 0.2, t * 4 - 0.4, 0.05, 2); }
@@ -293,6 +298,7 @@ public static class ThemeSounds {
             case "film": case "plain": b = new Bus(0.7, false); b.Air(0, 0.45, 1500, 2600, 1.0, 0.5, 0.18, 0.06, -0.3, 0.3, 3); b.Sweep(0.24, 0.06, 280, 150, 0.5, 0.5, 0.001, 0.016); if (name == "film") for (int i = 0; i < 9; ++i) b.Air(i * 0.05, 0.02, 2300, 1500, 1.2, 0.4, 0.001, 0.005, 0, 0, i); return Wet(b, 0.3, 0.4, 0.6);
             case "camera": b = new Bus(0.8, false); foreach (double t in new[] { 0.05, 0.36 }) { b.Air(t, 0.04, 4600, 2200, 1, 0.9, 0.001, 0.007, 0, 0, 3); b.Sweep(t, 0.04, 260, 130, 0.5, 0.45, 0.001, 0.012); } b.Air(0, 0.45, 900, 2200, 1.2, 0.35, 0.2, 0.08, 0, 0, 4); return Wet(b, 0.3, 0.4, 0.6);
             case "metal": b = new Bus(2.0, false); b.Air(0, 0.5, 300, 900, 4, 0.9, 0.4, 0.06, -0.7, 0.7, 3); Bell(b, 0.44, 45, 0.5, 0.6, 0); b.Sweep(0.44, 0.7, 90, 38, 0.35, 0.9, 0.002, 0.18); b.Air(0.44, 0.4, 2600, 700, 0.8, 0.5, 0.002, 0.07, 0, 0, 4); return Wet(b, 0.8, 2.0, 1.4);
+            case "candy": b = new Bus(1.5, false); Crackle(b, 0, 0.42, 70, 5600, 0.8, 9); b.Air(0, 0.8, 900, 3600, 1.0, 0.45, 0.35, 0.14, -0.6, 0.6, 3); Run(b, 0.05, 0.055, new[] { 80, 83, 88, 92, 95, 100 }, 0.18, 0.12, 1.1); foreach (double t in new[] { 0.36, 0.50 }) b.Sweep(t, 0.06, 700 + 900 * (t - 0.36), 1700 + 900 * (t - 0.36), 0.6, 0.6, 0.001, 0.016); return Wet(b, 0.6, 1.0, 0.9);
             default: b = new Bus(1.25, false); b.Air(0, 0.7, 180, 2600, 0.9, 1.1, 0.30, 0.10, -0.75, 0.75, 31); b.Sweep(0, 0.34, 84, 190, 1.4, 0.24, 0.22, 0.6); b.Sweep(0.30, 0.36, 190, 72, 0.5, 0.40, 0.004, 0.10); Run(b, 0.05, 0.045, new[] { 73, 76, 80, 83, 85, 88 }, 0.14, 0.07, 0.9); return Wet(b, 0.8, 0.9, 0.9);
         }
     }

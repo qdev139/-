@@ -103,7 +103,7 @@ namespace {
         }
 
         // the next frame converted to RGBA at out->w x out->h (nearest of 2x2 averages); false at the end of the stream; ts in 100 ns
-        bool next(Frame& out, LONGLONG& ts, bool& end, std::string& error) {
+        bool next(Frame& out, LONGLONG& ts, bool& end, std::string& error, double from = 0.0, double until = 0.0) {
             end = false;
             DWORD index = 0, flags = 0;
             IMFSample* sample = nullptr;
@@ -123,6 +123,11 @@ namespace {
                 release(cur);
             }
             if (!sample) return false;
+            if (until > 0.0 && ts / 1e7 >= until) end = true;
+            if (end || ts / 1e7 < from) {   // (only passed on the way to where it goes on: not converted)
+                release(sample);
+                return false;
+            }
             IMFMediaBuffer* buffer = nullptr;
             sample->ConvertToContiguousBuffer(&buffer);
             release(sample);
@@ -175,11 +180,11 @@ namespace {
             return true;
         }
 
-        void rewind() {
+        void rewind(double seconds = 0.0) {
             PROPVARIANT var;
             PropVariantInit(&var);
             var.vt = VT_I8;
-            var.hVal.QuadPart = 0;
+            var.hVal.QuadPart = static_cast<LONGLONG>(seconds * 1e7);
             reader->SetCurrentPosition(GUID_NULL, var);
             PropVariantClear(&var);
         }
@@ -206,6 +211,7 @@ bool firstFrame(std::filesystem::path const& file, int maxWidth, Frame& out, std
     if (error.empty()) error = "no frame could be read";
     return false;
 }
+
 #else
 bool firstFrame(std::filesystem::path const&, int, Frame&, std::string& error) {
     error = "videos are only played on Windows";
@@ -221,10 +227,11 @@ struct Player::Shared {
     std::atomic<bool> failed { false };
     std::string error;
     int w = 0, h = 0;
+    double seek = -1.0;                           // go on from here (-1: nothing asked)
     std::thread worker;
 };
 
-Player* Player::create(std::filesystem::path const& file, int maxWidth) {
+Player* Player::create(std::filesystem::path const& file, int maxWidth, double loopAt) {
     auto* p = new Player();
     if (!p->init()) {
         delete p;
@@ -234,8 +241,9 @@ Player* Player::create(std::filesystem::path const& file, int maxWidth) {
     p->setOpacity(0);
     auto shared = std::make_shared<Shared>();
     p->m_shared = shared;
+    p->m_loop = loopAt;
 #ifdef GEODE_IS_WINDOWS
-    shared->worker = std::thread([shared, file, maxWidth] {
+    shared->worker = std::thread([shared, file, maxWidth, loopAt] {
         Reader r;
         std::string error;
         if (!r.open(file, error)) {
@@ -251,11 +259,17 @@ Player* Player::create(std::filesystem::path const& file, int maxWidth) {
             shared->w = w;
             shared->h = h;
         }
-        double base = 0.0, last = 0.0;
+        double base = 0.0, last = 0.0, from = 0.0;
         int emptyLoops = 0;
         while (!shared->stop) {
             {
                 std::unique_lock lock(shared->mutex);
+                if (shared->seek >= 0.0) {
+                    from = shared->seek;
+                    shared->seek = -1.0;
+                    base = 0.0;
+                    r.rewind(from);
+                }
                 if (shared->ready.size() >= 4) {   // enough decoded ahead: wait (bounded queue)
                     lock.unlock();
                     std::this_thread::sleep_for(std::chrono::milliseconds(4));
@@ -274,12 +288,13 @@ Player* Player::create(std::filesystem::path const& file, int maxWidth) {
             f.h = h;
             LONGLONG ts = 0;
             bool end = false;
-            if (r.next(f, ts, end, error)) {
+            if (r.next(f, ts, end, error, from, loopAt)) {
                 emptyLoops = 0;
+                from = 0.0;
                 double t = base + ts / 1e7;
                 last = t;
                 std::lock_guard lock(shared->mutex);
-                shared->ready.emplace_back(t, std::move(f));
+                if (shared->seek < 0.0) shared->ready.emplace_back(t, std::move(f));
             }
             else if (end) {
                 // loop: the next pass continues the time line (no gap, no jump back)
@@ -289,7 +304,8 @@ Player* Player::create(std::filesystem::path const& file, int maxWidth) {
                     shared->failed = true;
                     return;
                 }
-                base = last + 1.0 / 30.0;
+                base = loopAt > 0.0 ? base + loopAt : last + 1.0 / 30.0;
+                from = 0.0;
                 r.rewind();
             }
             else if (!error.empty()) {
@@ -325,6 +341,20 @@ std::string Player::error() const {
     return m_shared->error;
 }
 
+void Player::follow(double seconds) {
+    if (!m_shared || m_loop <= 0.0) return;
+    m_follows = true;
+    double off = std::remainder(seconds - m_clock, m_loop);
+    if (std::abs(off) < 0.4) {
+        m_clock += off * 0.1;   // (the sound tells its place in small steps: taken over softly)
+        return;
+    }
+    std::lock_guard lock(m_shared->mutex);
+    for (auto& f : m_shared->ready) m_shared->spare.push_back(std::move(f.second));
+    m_shared->ready.clear();
+    m_shared->seek = m_clock = std::clamp(seconds, 0.0, m_loop - 0.1);
+}
+
 void Player::update(float dt) {
     if (!m_shared) return;
     m_clock += std::min(dt, 0.1f);
@@ -335,7 +365,7 @@ void Player::update(float dt) {
         // the newest frame that is due (older ones go back to the pool)
         while (!m_shared->ready.empty() && (m_shared->ready.front().first <= m_clock || !m_ready)) {
             if (have) m_shared->spare.push_back(std::move(frame));
-            if (!m_ready) m_clock = m_shared->ready.front().first;   // the clock starts at the first frame
+            if (!m_ready && !m_follows) m_clock = m_shared->ready.front().first;   // the clock starts at the first frame
             frame = std::move(m_shared->ready.front().second);
             m_shared->ready.pop_front();
             have = true;

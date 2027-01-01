@@ -84,7 +84,8 @@ namespace {
         "c 0 -2 6.4 l -5 2 -7 9 l 5 2 7 9 d -2.5 -1 1.2 d 2.5 -1 1.2",
         "a -4.5 3 4.5 0 180 a 4.5 3 4.5 180 360 a -4.5 -4 4.5 0 180 a 4.5 -4 4.5 180 360",
         "l 0 10 2 2 l 2 2 10 0 l 10 0 2 -2 l 2 -2 0 -10 l 0 -10 -2 -2 l -2 -2 -10 0 l -10 0 -2 2 l -2 2 0 10",
-    };
+        "c 0 3 6.5 a 0 3 3.6 20 330 a 1 3 1.4 180 400 l 0 -3.5 0 -10",
+   };
 
     void drawIcon(CCDrawNode* n, char const* code, ccColor4F c, float k, float line) {
         std::istringstream in(code);

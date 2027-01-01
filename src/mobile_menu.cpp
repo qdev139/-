@@ -443,7 +443,7 @@ std::vector<Row> gapRows() {
     rows.push_back(savedInt("Tight gap size (ship)", "studio-sf-room", [] { return studio.sfRoom; }, 40, 300, 10, ""));
     rows.push_back(savedInt("Allowed drift (ship)", "studio-sf-drift", [] { return studio.sfDrift; }, 0, 12, 1, ""));
     rows.push_back(savedInt("Line height (ship)", "studio-sf-height", [] { return studio.sfHeight; }, -60, 60, 5, "%"));
-    rows.push_back(savedInt("Look ahead (ship)", "studio-sf-look", [] { return studio.sfLook; }, 24, 120, 6, "t"));
+    rows.push_back(savedInt("Look ahead (ship)", "studio-sf-look", [] { return studio.sfLook; }, 48, 120, 6, "t"));
     rows.push_back(header("SHIP GUARD (TIGHT SHIP PARTS)"));
     rows.push_back(savedToggle("Switch the ship for me", "studio-ship-guard", [] { return studio.shipGuard; }));
     rows.push_back(savedInt("Ship clicks a second", "studio-sf-cps", [] { return studio.sfCps; }, 6, 20, 1, ""));

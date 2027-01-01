@@ -453,7 +453,8 @@ namespace synca::pfix {
         }
         // v1.0.35: the edge before that place is still ahead of you, so it belongs to one of your next clicks and not to this one (the places in
         // between are not locked yet: a release waited 30 ticks for the place of the next release)
-        if (g_way[i].before > x + dx * st(8)) {
+        // (v1.0.38: a few ticks ahead are enough when the place itself is far away. A short tap was held 30 ticks, for the long hold after it)
+        if (g_way[i].before > x + dx * st(g_way[i].x > x + dx * st(15) ? 1 : 8)) {
             if (buf.explain) say("{}: the {} {:.0f}t ahead is the place of a later click", way.name, down ? "press" : "release", (g_way[i].x - x) / dx);
             return -1;
         }

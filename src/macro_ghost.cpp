@@ -404,6 +404,7 @@ namespace synca::mc {
         m_held1 = held;
         m_held2 = false;
         m_keepAt = keepAtStep;
+        m_bend = {};
         m_settle = std::max(0, settleSteps);
         m_sawAir = false;
         m_groundRun = 0;
@@ -640,6 +641,10 @@ namespace synca::mc {
             explicit Floor(corridor::Run& r) : mine(r) { std::swap(corridor::run, mine); }
             ~Floor() { std::swap(corridor::run, mine); }
         } floor_(m_floor);
+        struct Bent {
+            explicit Bent(late::Bend& b) { late::ghostBend = &b; }
+            ~Bent() { late::ghostBend = nullptr; }
+        } bent(m_bend);
         // the hooks see the object memory of the icon that moves (swapped in and out, nothing is copied)
         int lent = 0;
         auto lend = [&](int who) {

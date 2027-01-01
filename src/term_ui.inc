@@ -129,7 +129,7 @@ void BufferMenu::refreshTiming() {
 
 // THE LAG MAP: how long each of Sora's jobs takes in a physics tick, live
 void BufferMenu::buildLagCard() {
-    constexpr float W = 1124.f, H = 176.f;
+    constexpr float W = 1124.f, H = 214.f;
     ClipMenu* menu = nullptr;
     auto* card = wideCard(0, 3, H, synca::trText("LAG MAP"), synca::uiart::IC_ENGINE, menu);
     auto* bars = term::LagBars::create(W, H);

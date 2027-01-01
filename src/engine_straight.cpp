@@ -14,6 +14,8 @@ namespace synca::straight {
             std::vector<std::pair<float, float>> hard;   // ... and where the walls really are
             std::vector<float> at;                       // the line
             int firstTight = -1, lastTight = -1;
+            std::vector<shapes::Turn> way;               // v1.0.39: its gravity and size, tick by tick (empty = as now, the preview)
+            Kin kins[2];                                 // normal, mini
         };
 
         float g_scale[2][4] = { { 1.f, 1.f, 1.f, 1.f }, { 1.f, 1.f, 1.f, 1.f } };   // learned against the formula: normal, mini
@@ -47,6 +49,20 @@ namespace synca::straight {
         void stepShip(Kin const& k, float& y, float& v, bool held) {
             v = faster(k, v, held);
             y += v * k.move;
+        }
+
+        // one tick of the plan, in the gravity and the size the ship has there (v: against its gravity)
+        void flyOn(Line const& line, int t, Kin const& k, float sign, float& y, float& v, bool held) {
+            Kin const* own = &k;
+            if (!line.way.empty()) {
+                auto const& here = line.way[static_cast<size_t>(t)];
+                own = &line.kins[here.mini ? 1 : 0];
+                sign = here.upside ? -1.f : 1.f;
+                if (t > 0 && here.upside != line.way[static_cast<size_t>(t - 1)].upside) v *= -flipKeeps;
+            }
+            float up = y * sign;
+            stepShip(*own, up, v, held);
+            y = up * sign;
         }
 
         bool usable(PlayLayer* layer, PlayerObject* p) {
@@ -105,6 +121,7 @@ namespace synca::straight {
                             continue;
                         }
                         float want = lo > -1e8f && lo > beside - half - 30.f ? lo + half : hi < 1e8f && hi < beside + half + 30.f ? hi - half : NAN;
+                        if (bothWalls && lo > -1e8f && hi < 1e8f && hi - lo > 2.f * half) want = std::clamp(beside, lo + half, hi - half);   // (v1.0.39: wide, but walled on both sides)
                         if (std::isnan(want) || std::abs(want - beside) > 30.f) continue;
                         at = beside = want;
                         ++found;
@@ -157,7 +174,9 @@ namespace synca::straight {
 
         bool readLine(PlayLayer* layer, PlayerObject* p, int ticks, Line& line) {
             std::vector<std::pair<float, float>> raw;
-            if (!shapes::freeAround(layer, p, ticks, raw) || raw.empty()) return false;
+            if (!shapes::freeAround(layer, p, ticks, raw, line.way) || raw.empty()) return false;
+            line.kins[0] = kinOf(false);
+            line.kins[1] = kinOf(true);
             static Known known;
             static int knownAt = -1000000;
             if (knownAt > tickCount || tickCount - knownAt > st(30)) known = {};
@@ -227,9 +246,7 @@ namespace synca::straight {
                             }
                             if (to.first < 0) to.first = static_cast<int16_t>(t);
                         }
-                        float y = to.y * sign;
-                        stepShip(k, y, to.v, to.held);
-                        to.y = y * sign;
+                        flyOn(line, t, k, sign, to.y, to.v, to.held);
                         to.cost += costAt(line, t, to.y, drift);
                         ++to.since;
                         ++to.press;
@@ -258,7 +275,7 @@ namespace synca::straight {
             return best->first;
         }
 
-        int lookTicks() { return st(std::clamp(studio.sfLook, 24, 120)); }
+        int lookTicks() { return st(std::clamp(studio.sfLook, 48, 120)); }   // (v1.0.39: less than 48 is too short to plan past a portal)
     }
 
     Kin kinOf(PlayerObject* p) { return kinOf(p->m_vehicleSize < 1.f); }
@@ -399,9 +416,7 @@ namespace synca::straight {
                             to.since = 0;
                             ++to.next;
                         }
-                        float up = to.y * sign;
-                        stepShip(k, up, to.v, to.held);
-                        to.y = up * sign;
+                        flyOn(line, t, k, sign, to.y, to.v, to.held);
                         to.cost += costAt(line, t, to.y, drift);
                         ++to.since;
                         next.push_back(to);
@@ -456,9 +471,7 @@ namespace synca::straight {
                         if (phase == 1) at = std::max(wait + 1, after + waitNext);   // (your next click comes when you make it, not later)
                         else at += std::max(2, static_cast<int>(std::lround(phase % 2 == 1 ? (down ? hold : idle) : (down ? idle : hold))));
                     }
-                    float up = y * sign;
-                    stepShip(k, up, v, held);
-                    y = up * sign;
+                    flyOn(line, t, k, sign, y, v, held);
                     cost += costAt(line, t, y, drift);
                 }
                 float off = y - line.at[static_cast<size_t>(n - 1)];

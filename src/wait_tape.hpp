@@ -3,17 +3,6 @@
 // THE TAPE (v1.0.27). Every delay that is tried goes through the same ticks until its press, and every "is there a way on after it" goes through the
 // same flight until its next click. They were played again for each one. Now a run writes them down and the next one starts where it differs.
 // Nothing is guessed: a run from the tape has to end exactly like a full one (tapeCheck plays both and counts the differences).
-//
-// The idea and the list of the player's fields come from Afterflow 2.30.18 (github.com/prsevend/afterflow), used under its license:
-//   MIT License. Copyright (c) 2026 prsevend (Afterflow)
-//   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the
-//   "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,
-//   distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
-//   following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
-//   Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-//   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-//   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-//   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 #include "engine.hpp"
 

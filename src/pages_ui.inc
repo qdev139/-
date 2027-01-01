@@ -101,7 +101,7 @@ std::vector<PageEntry> const& pageEntries(int tab) {
     // LATE CLICK RESCUE (late_save.cpp): its own tab since v1.0.19 (it was in the macro window)
     static std::vector<PageEntry> lateClick = {
         H("Late click rescue"), T("Late click rescue", "@late-rescue-on", false), S(6),
-        NOTE("Your press goes to the game at once. If it came too late and would kill you, the same press is played a few ticks earlier."),
+        NOTE("A late press that would kill you: the wave climbs steeper until it is safe, the other gamemodes press a few ticks earlier."),
         T("Fix an early release too", "@late-early-release", true), T("Smooth move after a rescue", "@late-glide", true),
         T("Show rescues on the level", "@late-rescue-show", true),
         H("How far back (ticks)"),
@@ -186,6 +186,10 @@ std::vector<PageEntry> const& pageEntries(int tab) {
         H("Geode"),
         T("Hide from Geode's mod list", "@hide-from-modlist", false),
         NOTE("The mod keeps working, only its entry in Geode's list goes. It works at once, also while the list is open. This menu still opens with its key."),
+#ifdef GEODE_IS_WINDOWS
+        T("Hide in the mods folder", "@hide-in-folder", false),
+        NOTE("The mod's file in geode/mods becomes a hidden file. It still loads. To see it: Explorer > View > Show > Hidden items."),
+#endif
 #endif
         H("Open"),
         B("Macro window", PA_MC_WINDOW), B("Macro editor", PA_MC_EDITOR), B("Themes", PA_THEMES),
@@ -257,6 +261,7 @@ void pageApply() {
     synca::clicksync::load();
     synca::clip::load();
     synca::features::load();
+    synca::updater::hideFile();
     refreshWatermark();
     if (auto* layer = GameManager::get()->m_playLayer) updateProgressStageBand(layer);
 }
@@ -515,7 +520,8 @@ void BufferMenu::refreshStatusLines() {
         std::string text = statusText(which);
         if (text == line->getString()) continue;
         line->setString(text.c_str());
-        line->limitLabelWidth(SETTINGS_W - 24.f, 1.f, 0.4f);
+        bool wide = line->getTag() > 0;   // (a line that says how much room it has)
+        line->limitLabelWidth(wide ? static_cast<float>(line->getTag()) : SETTINGS_W - 24.f, wide ? 1.4f : 1.f, 0.4f);
     }
 }
 
@@ -651,4 +657,156 @@ void BufferMenu::onGenericAction(CCObject* sender) {
         default: break;
     }
     keepScrollRebuild();
+}
+
+// LATE CLICK (v1.0.39): what a rescue does as a small film, its switches, and every limit as a dial. The settings are the rows of pageEntries(23)
+void BufferMenu::buildLatePage() {
+    auto const& list = pageEntries(23);
+    auto entry = [&](std::string const& key) {
+        for (size_t i = 0; i < list.size(); ++i) if (list[i].key && key == list[i].key) return static_cast<int>(i);
+        return 0;
+    };
+    ClipMenu* menu = nullptr;
+    ccColor3B const white { 255, 238, 249 }, pale { 238, 206, 240 };
+    {
+        constexpr float W = 744.f, H = 272.f;
+        auto* card = wideCard(0, 2, H, synca::trText("LATE CLICK RESCUE"), synca::uiart::IC_RESCUE, menu);
+        auto* state = shellLabel(statusText(6), synca::fontBody(), { 255, 220, 120 }, W - 60.f, 22.f, 1.4f, 0.5f);
+        state->setPosition({ 30.f, H - 54.f });
+        state->setTag(static_cast<int>(W) - 60);
+        card->addChild(state, 3);
+        m_statusLines.push_back({ state, 6 });
+        m_lateName = shellLabel(" ", synca::fontDisplay(), { 255, 255, 255 }, 200.f, 20.f, 0.48f, 0.3f, false);
+        m_lateName->setPosition({ 170.f, -12.f });
+        auto* demo = view::LateDemo::create(W - 60.f, 116.f, m_lateName, [this] { return static_cast<float>(synca::late::limitFor(m_lateMode)); });
+        demo->setPosition({ 30.f, 76.f });
+        demo->addChild(m_lateName, 4);
+        card->addChild(m_lateFilm = demo, 3);
+        m_lateWave = view::BendFilm::create(W - 60.f, 152.f);
+        m_lateWave->setPosition({ 30.f, 50.f });
+        card->addChild(m_lateWave, 3);
+        auto word = [&](char const* text, float x, ccColor3B c) {
+            auto* l = shellLabel(synca::trText(text), synca::fontDisplay(), white, 100.f, 20.f, 0.48f, 0.26f, false);
+            l->setColor(c);
+            l->setPosition({ x, -12.f });
+            demo->addChild(l, 4);
+        };
+        word("Your press", demo->press(), view::late());
+        word("The hit", demo->hit() + 8.f, { 255, 120, 134 });
+        auto* note = synca::trLabel("A late press that would kill you: the wave climbs steeper until it is safe, the other gamemodes press a few ticks earlier.", synca::fontBody());
+        synca::wrapLabel(note, W - 60.f, 1.25f);
+        note->setAnchorPoint({ 0.f, 0.5f });
+        note->setColor({ 224, 190, 226 });
+        note->setPosition({ 30.f, 28.f });
+        card->addChild(note, 3);
+    }
+    {
+        constexpr float W = 364.f, H = 272.f;
+        auto* card = wideCard(2, 1, H, synca::trText("Switches"), synca::uiart::IC_BASIC, menu);
+        static constexpr char const* KEYS[4] = { "@late-rescue-on", "@late-early-release", "@late-glide", "@late-rescue-show" };
+        for (int i = 0; i < 4; ++i) {
+            int at = entry(KEYS[i]);
+            float y = H - 76.f - 50.f * static_cast<float>(i);
+            auto* label = shellLabel(synca::trText(list[static_cast<size_t>(at)].label), synca::fontDisplay(), white, W - 130.f, 24.f, 0.54f, 0.3f);
+            label->setPosition({ 24.f, y });
+            card->addChild(label, 3);
+            fadeBand(card, 14.f, y - 25.f, W - 28.f, 1.f, themeColor({ 255, 150, 224 }), 90, 2);
+            auto* t = toggleItem(23 * 1000 + at, menu_selector(BufferMenu::onGenericToggle), pageBool(list[static_cast<size_t>(at)]), 66.f, 30.f);
+            t->setPosition({ W - 56.f, y });
+            menu->addChild(t);
+        }
+    }
+    // a dial, and under (or beside) it the number with - and +
+    auto stepper = [&](CCNode* card, int at, CCPoint mid, float w) {
+        auto const* e = &list[static_cast<size_t>(at)];
+        for (int dir : { -1, 1 }) {
+            auto* b = actionItem(dir < 0 ? "-" : "+", menu_selector(BufferMenu::onLateStep), dir * (at + 1), 26.f, 26.f, ccc4(66, 26, 62, 255));
+            b->setPosition({ mid.x + static_cast<float>(dir) * (w / 2.f + 16.f), mid.y });
+            menu->addChild(b);
+        }
+        synca::ui::NumberSpec spec;
+        spec.min = e->minV;
+        spec.max = e->maxV;
+        spec.step = e->step;
+        spec.big = e->step * 5.0;
+        auto* field = synca::ui::NumberField::create(spec, [e] { return static_cast<double>(pageInt(*e)); }, [this, at](double v) { lateSet(at, static_cast<int>(std::lround(v))); },
+            w, 26.f, kCCMenuHandlerPriority - 2, synca::kit::numberColor());
+        field->setFont(synca::fontDisplay(), 0.56f);
+        field->setClip(m_customScroll);
+        field->setPosition(mid);
+        card->addChild(field, 12);
+    };
+    auto dial = [&](CCNode* card, int at, CCPoint mid, float r, float delay) {
+        auto const* e = &list[static_cast<size_t>(at)];
+        auto* d = view::Dial::create(r, delay, [e] { return static_cast<float>(pageInt(*e) - e->minV) / static_cast<float>(std::max(1, e->maxV - e->minV)); }, {}, 3.2f);
+        d->setPosition(mid);
+        card->addChild(d, 3);
+    };
+    {
+        constexpr float W = 1124.f, H = 224.f;
+        auto* card = wideCard(0, 3, H, synca::trText("How far back (ticks)"), synca::uiart::IC_RESCUE, menu);
+        for (int i = 0; i < SM_COUNT; ++i) {
+            int at = entry(std::string("@") + synca::late::LIMIT_KEYS[i]);
+            float x = 82.f + (W - 164.f) / 7.f * static_cast<float>(i);
+            dial(card, at, { x, 130.f }, 40.f, 0.1f + 0.05f * static_cast<float>(i));
+            if (auto* icon = synca::modeIconNode(i)) {
+                icon->setScale(icon->getScale() * 1.05f);
+                icon->setPosition({ x, 130.f });
+                card->addChild(icon, 4);
+            }
+            stepper(card, at, { x, 62.f }, 50.f);
+        }
+        auto* note = shellLabel(synca::trText("4 ticks = 1 frame. 0 = off for that gamemode."), synca::fontBody(), pale, W - 60.f, 22.f, 1.4f, 0.5f, false);
+        note->setPosition({ W / 2.f, 24.f });
+        card->addChild(note, 3);
+    }
+    {
+        constexpr float W = 1124.f, H = 186.f;
+        auto* card = wideCard(0, 3, H, synca::trText("Rescue limits"), synca::uiart::IC_ENGINE, menu);
+        static constexpr char const* KEYS[3] = { "@late-limit-max", "@late-past-death", "@late-rescue-budget" };
+        static constexpr int ICONS[3] = { synca::uiart::IC_RESCUE, synca::uiart::IC_LEVEL, synca::uiart::IC_ENGINE };
+        for (int i = 0; i < 3; ++i) {
+            int at = entry(KEYS[i]);
+            float x = 76.f + 364.f * static_cast<float>(i);
+            dial(card, at, { x, 100.f }, 36.f, 0.15f + 0.08f * static_cast<float>(i));
+            if (auto* icon = synca::kit::icon(ICONS[i], 24.f, themeColor({ 255, 206, 240 }))) {
+                icon->setPosition({ x, 100.f });
+                card->addChild(icon, 4);
+            }
+            auto* label = shellLabel(synca::trText(list[static_cast<size_t>(at)].label), synca::fontDisplay(), white, 230.f, 24.f, 0.54f, 0.3f);
+            label->setPosition({ x + 58.f, 120.f });
+            card->addChild(label, 3);
+            stepper(card, at, { x + 120.f, 82.f }, 64.f);
+        }
+        auto* note = shellLabel(synca::trText("No gamemode goes past the maximum. More ticks past the hit: fewer rescues, but safer ones."), synca::fontBody(), pale, W - 60.f, 22.f, 1.4f, 0.5f, false);
+        note->setPosition({ W / 2.f, 26.f });
+        card->addChild(note, 3);
+    }
+    showLate();
+}
+
+// the film says which gamemode it shows
+void BufferMenu::showLate() {
+    if (!m_lateName) return;
+    m_lateWave->setVisible(m_lateMode == SM_WAVE);
+    m_lateFilm->setVisible(m_lateMode != SM_WAVE);
+    int ticks = synca::late::limitFor(m_lateMode);
+    std::string name = synca::trText(synca::scanModeName(m_lateMode));
+    m_lateName->setString((ticks ? fmt::format("{}: {} {}", name, ticks, synca::trText("ticks earlier")) : fmt::format("{}: {}", name, synca::trText("OFF"))).c_str());
+}
+
+void BufferMenu::lateSet(int index, int value) {
+    auto const& e = pageEntries(23)[static_cast<size_t>(index)];
+    pageSetInt(e, value);
+    pageApply();
+    for (int i = 0; i < SM_COUNT; ++i) if (std::string("@") + synca::late::LIMIT_KEYS[i] == e.key) m_lateMode = i;
+    showLate();
+}
+
+void BufferMenu::onLateStep(CCObject* sender) {
+    int tag = sender->getTag();
+    int index = std::abs(tag) - 1;
+    auto const& e = pageEntries(23)[static_cast<size_t>(index)];
+    lateSet(index, pageInt(e) + (tag < 0 ? -e.step : e.step));
+    playUiSound("synca-ui-tick.wav");
 }

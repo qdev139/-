@@ -14,6 +14,7 @@ namespace synca::straight {
         float top = 8.f, low = -6.4f;
     };
     inline float FALLS = 1.916f;
+    inline float flipKeeps = 0.5f;   // (a gravity portal leaves this much of the speed)
     Kin kinOf(PlayerObject* p);
     inline float faster(Kin const& k, float v, bool held) {   // the speed a tick later
         return std::clamp(v + (held ? (v > FALLS ? k.holdUp : k.holdFall) : (v > FALLS ? k.letUp : k.letFall)), k.low, k.top);
@@ -28,6 +29,7 @@ namespace synca::straight {
     int centre(PlayLayer* layer, PlayerObject* p1, bool down);
     // (the test bench: the numbers of the plan for your own clicks)
     inline int planAhead = 1, enterTicks = 24, waitMost = 12, lateGuess = 2, planLook = 72;
+    inline bool bothWalls = true;    // (false = a wide room is followed along its floor, as before v1.0.39)
     inline int bridge = 30, oneSide = 1;   // units of air between two pieces that still count as one wall; 1 = a wall on one side alone gives a line too
     void forget();
     // how far the ship is from the line right now (the test bench), 1e9 = no line here

@@ -422,22 +422,49 @@ namespace synca::shapes {
         }
     }
 
-    bool freeAround(PlayLayer* layer, PlayerObject* p, int ticks, std::vector<std::pair<float, float>>& out) {
+    bool freeAround(PlayLayer* layer, PlayerObject* p, int ticks, std::vector<std::pair<float, float>>& out, std::vector<Turn>& turns) {
         out.clear();
+        turns.clear();
         auto box = p->getObjectRect();
         static std::vector<Leg> way;
         static Ahead ahead;
         way.clear();
         float x0 = shapes::placeOf(p).x, vx = buf.tickDx, end = 1e9f;
-        // (another gamemode, size or speed on the way: the look stops there)
+        Turn now { p->m_isUpsideDown, p->m_vehicleSize < 1.f };
+        float x = x0, hw = std::max(1.f, box.size.width * 0.5f), hh = std::max(1.f, box.size.height * 0.5f), units = unitsPerSecond(p->m_playerSpeed);
+        auto inside = [&](CCRect const& r) { return x + hw > r.getMinX() && x - hw < r.getMaxX(); };
+        static std::vector<PortalAt const*> coming;
+        coming.clear();
         for (auto const& portal : portals(layer)) {
             float at = portal.rect.getMidX();
-            if (vx > 0.f ? at > x0 + 2.f : at < x0 - 2.f) end = std::min(end, std::abs(at - x0));
+            if (!pastPortals) {
+                if (vx > 0.f ? at > x0 + 2.f : at < x0 - 2.f) end = std::min(end, std::abs(at - x0));
+            }
+            else if (!portal.obj->m_isGroupDisabled && !inside(portal.rect) && std::abs(at - x0) < 400.f && (vx > 0.f ? at > x0 : at < x0)) coming.push_back(&portal);   // (one you are in did what it does)
         }
         for (int t = 0; t < ticks; ++t) {
-            float x = x0 + vx * static_cast<float>(t + 1);
+            x += vx;
             if (t > 0 && std::abs(x - x0) > end) break;
-            way.push_back({ x, std::max(1.f, box.size.width * 0.5f), std::max(1.f, box.size.height * 0.5f) });
+            way.push_back({ x, hw, hh });
+            turns.push_back(now);
+            bool stop = false;
+            for (auto& portal : coming) {
+                if (!portal || !inside(portal->rect)) continue;
+                auto const q = *portal;
+                portal = nullptr;
+                float reach = hh + 2.f * static_cast<float>(t + 1), y0 = shapes::placeOf(p).y;
+                if (q.rect.getMinY() > y0 + reach || q.rect.getMaxY() < y0 - reach) continue;
+                switch (q.what) {
+                    case P_GRAV_UP: now.upside = true; break;
+                    case P_GRAV_DOWN: now.upside = false; break;
+                    case P_GRAV_TOGGLE: now.upside = !now.upside; break;
+                    case P_MINI: if (!now.mini) hw *= 0.6f, hh *= 0.6f; now.mini = true; break;
+                    case P_BIG: if (now.mini) hw /= 0.6f, hh /= 0.6f; now.mini = false; break;
+                    case P_SPEED: vx *= q.speed / units; units = q.speed; break;
+                    default: stop = q.obj->m_objectType != GameObjectType::ShipPortal; break;
+                }
+            }
+            if (stop) break;
         }
         blockedAhead(layer, way, ahead);
         float at = shapes::placeOf(p).y;

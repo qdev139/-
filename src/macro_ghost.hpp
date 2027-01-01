@@ -8,6 +8,7 @@
 // everything a slice touches is put back before it returns.
 
 #include "corridor.hpp"
+#include "late_save.hpp"
 #include "macro_core.hpp"
 
 #include <string>
@@ -79,6 +80,7 @@ namespace synca::mc {
         // that many steps (a jump that landed safely: what comes after it needs your next click)
         bool beginFrom(PlayLayer* layer, PlayerObject* from, bool held, std::vector<Event> const& events, int stopAtStep, bool stopOnHit, int keepAtStep,
             int settleSteps = 0);
+        void bendWave(late::Bend b) { m_bend = b; }   // after beginFrom (late click rescue)
         PlayerObject* keptState() const { return m_kept; }
         // advance for up to `budgetMs`; true while there is more to do
         bool step(PlayLayer* layer, double budgetMs);
@@ -158,6 +160,7 @@ namespace synca::mc {
         float m_lastX = -1e9f;
         int m_stuckSteps = 0;
         bool m_done = false;
+        late::Bend m_bend;
         Memory m_mem1, m_mem2;
         corridor::Run m_floor;   // v1.0.28: the floor and the ceiling of the part it is in (the live ghosts have their own)
         std::unordered_set<GameObject*> m_disabled;

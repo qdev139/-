@@ -12,6 +12,7 @@
 #ifdef SORA_SELFTEST
 
 #include <Geode/modify/MenuGameLayer.hpp>
+#include "../../src/updater.hpp"
 #include "input_scheduler.hpp"
 #include <Geode/ui/GeodeUI.hpp>
 #include "synca.hpp"
@@ -44,6 +45,7 @@
 using namespace geode::prelude;
 
 #include "straight.hpp"
+#include "late_save.hpp"
 #include "miss_meter.hpp"
 #include "spam.hpp"
 #include "spam.hpp"
@@ -323,6 +325,7 @@ namespace {
                 line >> style;
                 synca::live::setPanels(style);
             }
+            else if (what == "update-site") line >> synca::updater::site;
             else if (what == "click" || what == "drag") {
                 float x = 0.f, y = 0.f, x2 = 0.f, y2 = 0.f;
                 line >> x >> y;
@@ -479,6 +482,12 @@ namespace {
                 std::ofstream out(std::filesystem::path(env("SORA_TEST_OUT")) / "clicks.csv");
                 for (auto const& c : synca::clip::lastClicks()) out << (c.down ? "press," : "release,") << c.raw << ',' << c.del << '\n';
                 if (!synca::clip::saved().empty()) std::filesystem::copy_file(synca::clip::saved().front().file, std::filesystem::path(env("SORA_TEST_OUT")) / "clip.mp4", std::filesystem::copy_options::overwrite_existing);
+            }
+            else if (what == "rhythm") {   // a learned rhythm for the picture of the click graph
+                synca::buf.altDownSamples = { 8, 9, 7, 8, 11, 8, 7 };
+                synca::buf.altUpSamples = { 12, 10, 11, 14, 11, 10, 12 };
+                synca::buf.altDownSampleCount = synca::buf.altUpSampleCount = 7;
+                synca::buf.altDownEvery = 8, synca::buf.altUpEvery = 11;
             }
             else if (what == "stats") {
                 auto const& r = synca::clickstats::all();

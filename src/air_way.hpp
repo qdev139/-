@@ -22,7 +22,7 @@ namespace synca::air {
         int fine;      // your click leaves this much room as you made it: it is not moved at all
         int calm;      // your next click is not known: a timing with so many ticks without another click is as good as it gets (0: any)
     };
-    inline Taste swingTaste { 8, 0.5f, 2.f, 0.33f, 99, 0 }, ballTaste { 8, 0.5f, 2.f, 0.33f, 99, 0 }, shipTaste { 16, 0.2f, 1.f, 1.f, 99, 80 }, ufoTaste { 12, 0.5f, 1.f, 0.33f, 99, 0 };
+    inline Taste swingTaste { 14, 0.5f, 2.f, 0.33f, 99, 0 }, ballTaste { 8, 0.5f, 2.f, 0.33f, 99, 0 }, shipTaste { 16, 0.2f, 1.f, 1.f, 99, 80 }, ufoTaste { 12, 0.5f, 1.f, 0.33f, 99, 0 };
     Taste const& tasteOf(PlayerObject* p1);
     inline int direct = 3;      // (test bench) bit 1: the swing, bit 2: the UFO is decided like the ship
     inline int two = 1;         // (test bench) 0: only your next click counts, not the ones after it

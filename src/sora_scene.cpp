@@ -1,6 +1,7 @@
 #include "sora_scene.hpp"
 #include "sora_shaders.hpp"
 #include "sora_shaders2.hpp"
+#include "sora_shaders3.hpp"
 #include "theme_fx.hpp"
 #include "geode_compat.hpp"
 #include "synca.hpp"
@@ -42,6 +43,7 @@ namespace {
         { { .52f, .32f, 1.f }, { .26f, .15f, .74f }, { .80f, .72f, 1.f } },   // afterflow
         { { .78f, .81f, .97f }, { .28f, .27f, .43f }, { .97f, .98f, 1.f } },  // night star
     };
+    constexpr Palette CANDY { { 1.f, .44f, .67f }, { .36f, .84f, .84f }, { 1.f, .97f, .98f } };   // the page change of ALYA
 
     char const* sceneSource(int scene) {
         using namespace synca::shaders;
@@ -94,6 +96,7 @@ namespace {
             case fx::PLAIN: return W_PLAIN;
             case fx::SHUTTER: return W_SHUTTER;
             case fx::STAR: return W_STAR;
+            case fx::LOLLIPOP: return W_CANDY;
             default: return nullptr;
         }
     }
@@ -146,6 +149,7 @@ namespace {
         static constexpr char const* VERTEX = "attribute vec4 a_position;\nvoid main() { gl_Position = vec4(a_position.xy, 0.0, 1.0); }\n";
         std::string fragment = "#ifdef GL_ES\nprecision highp float;\n#endif\n";
         if (which != VEIL) fragment += synca::shaders::PRELUDE;
+        if (which == WIPE0 + fx::LOLLIPOP) fragment += synca::shaders::CANDY_PARTS;
         if (which == VEIL) fragment += VEIL_MAIN;
         else if (which == TUNNEL) fragment += synca::shaders::TUNNEL_MAIN;
         else if (which == SOFT) fragment += synca::shaders::SOFT_MAIN;
@@ -546,6 +550,7 @@ namespace {
         static Palette palette() {
             int live = STUDIO_THEMES[std::clamp(studio.themeIndex, 0, THEME_COUNT - 1)].live;
             if (live > 0 && live < S_COUNT) return PALETTES[live];
+            if (fx::now().wipe == fx::LOLLIPOP) return CANDY;
             auto a = themeColor({ 255, 46, 184 }), b = themeColor({ 122, 40, 255 }), c = themeColor({ 255, 206, 244 });
             return { { a.r / 255.f, a.g / 255.f, a.b / 255.f }, { b.r / 255.f, b.g / 255.f, b.b / 255.f }, { c.r / 255.f, c.g / 255.f, c.b / 255.f } };
         }

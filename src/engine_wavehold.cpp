@@ -26,6 +26,7 @@ namespace synca {
             bool known = false;     // your next edge came while this one waited: gap is the real one
             int base = 0, slice = 0, click = -1, clickDualKind = -1, horizon = 0;
             int runs = 0, guess = -1;
+            int roomy = 0;          // this place is not known: the wait that leaves room for the most next edges (0 = none picked)
             int patience = WAVE_HOLD_MAX;   // with nothing good found by then it goes out: every tick of waiting takes you further off your way
             double spent = 0.0, debt = 0.0;
             float x0 = 0.f, y0 = 0.f, dx = 0.f, vy = 0.f;   // the icon's way while it waits, per tick
@@ -56,6 +57,7 @@ namespace synca {
         struct Seen {
             float x = 0.f, next = 0.f;
         };
+        float g_phaseSpeed = 0.f, g_phaseSize = 0.f;
         Phase g_phase[2];   // [0] ticks after a release until the next press, [1] ticks a press is held
         std::unordered_map<int, Seen> g_spots[2];
         std::string g_spotsLevel;
@@ -197,6 +199,63 @@ namespace synca {
             w.spent += elapsed();
         }
 
+        // v1.0.38 A PLACE NOT KNOWN YET. One guess (your usual gap, or 22 ticks) let a release go that only lived with a next edge far earlier than yours,
+        // or with a bounce that ended in the next spikes. How many moments your next edge could come at are fine with a wait of i ticks? `straight` is how
+        // long that timing lives with no next edge at all: one that comes later is too late, and a long clean way counts by itself (a far next edge).
+        // Your usual gap counts twice.
+        int roomFor(PlayLayer* layer, PlayerObject* p1, PlayerObject* p2, int i, int straight) {
+            int room = std::max(0, straight - st(46)) / st(4);
+            bool rhythm = g_phase[w.down ? 1 : 0].count > 0;
+            for (int at = 14; at <= 46; at += 4) {
+                SimEnd end = SimEnd::Ok;
+                int turn = st(at) - i;
+                if (turn > straight) break;
+                if (turn < st(3)) continue;
+                int lived = run(layer, p1, p2, i, turn, &end);
+                ++w.runs;
+                if (buf.simAborted) return -1;
+                if (lived >= turn + st(12)) room += rhythm && std::abs(st(at) - w.gap) <= st(5) ? 2 : 1;
+            }
+            return room;
+        }
+
+        // the shortest wait that leaves the most room (0 = as you made it)
+        int roomiest(PlayLayer* layer, PlayerObject* p1, PlayerObject* p2, double ms) {
+            auto start = std::chrono::steady_clock::now();
+            auto enough = [&] {
+                w.spent = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+                return w.spent * 1.2 > ms;
+            };
+            int const look = st(74), most = std::min(w.last, st(w.base < st(30) ? 24 : 12));
+            std::vector<std::pair<int, int>> waits;   // (lives straight on, the wait)
+            for (int i = 0; i <= most && !enough(); i += st(3)) {
+                SimEnd end = SimEnd::Ok;
+                int lived = i == 0 ? std::min(w.base, look) : simulateOrbs(layer, p1, p2, w.dual, i, w.down, look, -1, look, &end);
+                ++w.runs;
+                if (buf.simAborted || end == SimEnd::StopSearch) break;
+                waits.emplace_back(lived, i);
+            }
+            buf.simAborted = false;
+            if (waits.size() < 2) return 0;
+            int own = roomFor(layer, p1, p2, 0, waits[0].first), top = own, best = 0;
+            std::string seen = fmt::format("0t {} (lives {}t)", own, waits[0].first);
+            std::stable_sort(waits.begin(), waits.end(), [](auto const& a, auto const& b) { return a.first > b.first; });   // (time may run out: the promising ones first)
+            for (auto const& [lived, i] : waits) {
+                if (own < 0 || enough()) break;
+                if (i == 0) continue;
+                int room = roomFor(layer, p1, p2, i, lived);
+                if (room < 0) break;
+                if (buf.explain) seen += fmt::format(", {}t {} ({}t)", i, room, lived);
+                if (room > own && (room > top || (room == top && i < best))) {
+                    top = room;
+                    best = i;
+                }
+            }
+            buf.simAborted = false;
+            if (buf.explain) say("new place: room for your next edge after a wait of {} -> {}t", seen, best);
+            return best;
+        }
+
         // nothing lives through your next edge: the first timing that lives clearly longer than your own
         int bestEffort(int now) {
             for (int i = std::max(1, now); i <= std::min(w.last, st(12)); ++i) {
@@ -217,12 +276,12 @@ namespace synca {
             clickNow = w.click;
             clickDual = w.clickDualKind;
             bool good = w.state[at] == GOOD || effort;
-            queueWhy(0, good ? fmt::format("it died in {}t as made, now it lives through your next edge", w.base) : fmt::format("no timing lives through your next edge ({} looked at), it went out after {}t", w.runs, at));
+            queueWhy(0, w.roomy > 0 ? fmt::format("this place is not known yet: it waited {}t, that leaves the most room for your next edge", at) : good ? fmt::format("it died in {}t as made, now it lives through your next edge", w.base) : fmt::format("no timing lives through your next edge ({} looked at), it went out after {}t", w.runs, at));
             if (good) {
                 noteSave(layer, at);
                 clickSaved(at, -1, effort);
                 say("SAVED {}{} +{}t ({:g}f)  wave hold: {} ({} timings, {:.1f} ms{})", name, w.tag, at, at * TICK,
-                    w.nextEdge > 0 ? fmt::format("lives through your next edge, usually {}t after it here", std::max(0, w.nextEdge - at))
+                    w.roomy > 0 ? std::string("a new place, the most room for your next edge") : w.nextEdge > 0 ? fmt::format("lives through your next edge, usually {}t after it here", std::max(0, w.nextEdge - at))
                                    : fmt::format("lives through your next edge ({}t later, your usual gap)", w.gap),
                     w.runs, w.spent, effort ? ", best effort" : "");
                 notePrediction(std::min<int>(w.life[at], turnAfter(at)), effort, w.slice);
@@ -252,6 +311,12 @@ namespace synca {
         }
         int ago = tickCount - g_edgeTick;
         float x = p1->getPositionX();
+        if (waveRoomOn && (p1->m_playerSpeed != g_phaseSpeed || p1->m_vehicleSize != g_phaseSize)) {   // (behind a speed or size portal the old rhythm says nothing)
+            g_phaseSpeed = p1->m_playerSpeed;
+            g_phaseSize = p1->m_vehicleSize;
+            g_phase[0] = g_phase[1] = Phase {};
+            g_freshPhase = -1;
+        }
         if (g_freshPhase >= 0) g_phase[g_freshPhase].add(g_freshGap);
         g_freshPhase = -1;
         if (down != g_edgeDown && ago >= 2 && ago <= st(120) && x > g_edgeX) {
@@ -315,6 +380,7 @@ namespace synca {
         if (w.on && !w.known && down != w.down) {
             // now the gap is no guess any more: look at the timings again with the real one
             w.known = true;
+            w.roomy = 0;
             w.gap = std::clamp(tickCount - g_chainTick, 2, st(70));
             w.state.fill(UNKNOWN);
             w.state[0] = DEAD;
@@ -370,6 +436,20 @@ namespace synca {
         if (float next = nextSeen(down, w.x0); next > w.x0 && w.dx > 0.05f) {
             int ticks = static_cast<int>(std::lround((next - w.x0) / w.dx));
             if (ticks >= st(4) && ticks <= st(110)) w.nextEdge = ticks;
+        }
+        // (a crash far away, or a rhythm of yours that is known: your clicks need no help from here)
+        if (waveRoomOn && w.nextEdge < 0 && w.base < st(36) && g_phase[down ? 1 : 0].count < 2) {
+            double most = std::max(buf.budgetMs, 4.5) - clickMs();
+            w.roomy = roomiest(layer, p1, p2, std::max(0.2, most));
+            if (w.roomy > 0) {
+                buf.shift = w.roomy;
+                queueInput(w.roomy - early, down);
+                w.queuedAt = tickCount;
+                w.on = g_chain = true;
+                g_chainDown = down;
+                g_chainTick = tickCount;
+                return WaveHoldResult::Held;
+            }
         }
         bool reach = w.base >= turnAfter(0);
         {
@@ -458,6 +538,11 @@ namespace synca {
         if (now > w.last || !wave || (w.dual && (!p2 || !layer->m_gameState.m_isDualMode))) {
             retime(0, now);
             sent(layer, p1, p2, std::clamp(now, 0, WAVE_HOLD_MAX - 1), false);
+            return;
+        }
+        if (w.roomy > 0) {
+            retime(std::max(0, w.roomy - now), std::max(w.roomy, now));
+            if (now >= w.roomy) sent(layer, p1, p2, now, true);
             return;
         }
         ClickTimer timer;

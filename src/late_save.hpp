@@ -6,6 +6,8 @@
 // ghost, through the real level) plays that press from your icon at that moment: if it lives, nothing happens. If it dies, the same press is played 1, 2, 3 ... ticks earlier from the exact copy of each of those
 // ticks, up to the gamemode's limit (never past the global maximum); the first earlier tick whose trajectory lives is used: your icon takes
 // that trajectory's state (position, speed, gravity, the spin as the game turned it tick by tick). The game's time is never changed.
+// THE WAVE (v1.0.41) is not put anywhere else: a late press makes it climb steeper than 45 degrees for some ticks (Bend), like a mini wave,
+// until the game's own code (the same ghost) proves that it gets past.
 
 #include <string>
 
@@ -36,6 +38,16 @@ namespace synca::late {
         int pastDeath = 14;                          // a rescue must live this many ticks past where the late press died
     };
     inline Settings settings;
+
+    // the wave moves `slope` times as far up or down for `left` more ticks, while the button is held
+    struct Bend {
+        float slope = 1.f;
+        int left = 0;
+    };
+    inline Bend bend;                  // your icon's
+    inline Bend* ghostBend = nullptr;  // a checked copy's own; none = a ghost of the buffer, which follows your icon's
+    // right after an icon's update (`before` = its height before it), before its collisions
+    void bendStep(PlayerObject* p, float before);
 
     void load();
     void beforeStep(PlayLayer* layer);

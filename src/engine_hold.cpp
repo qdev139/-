@@ -220,6 +220,14 @@ namespace synca {
             // a press that would go into an orb your own click does not touch is not the jump you made
             bool wrongOrb = !g.orb && buf.orbSafety && buf.orbUsedTick >= i - now && buf.orbUsedTick <= i - now + st(2);
             g.state[i] = ret < g.horizon || wrongOrb ? DEAD : simWeak || g.anyHold ? WEAK : GOOD;
+            // ROBOT: dies soon with your usual hold, but would live a good while with a little longer one: the release can still see to that (click_judge.cpp,
+            // higher()). It stays a second choice, but it must not go by unused for a wait that ends behind the platform.
+            if (robotHigher && !nextOff && g.robot && !g.orb && !g.anyHold && g.state[i] == DEAD && !wrongOrb && ret < st(40)) {
+                SimEnd e = SimEnd::Ok;
+                int longer = simulateOrbs(layer, p1, p2, g.dual, i - now, true, g.horizon, robotUsedHold + st(8), g.horizon, &e);
+                if (!buf.simAborted && e != SimEnd::StopSearch && longer >= ret + st(24)) ret = std::min(longer, g.horizon - 1);
+                buf.simAborted = false;
+            }
             g.life[i] = static_cast<short>(std::min(ret, 30000));
             g.claim[i] = static_cast<short>(std::clamp(buf.simTick - (i - now), 0, 30000));
             return true;
@@ -594,6 +602,12 @@ namespace synca {
             g.debt = std::max(0.0, g.spent - before - slice);
             if (pickAt(now) < 0) upTo(layer, p1, p2, now);
             otherHolds(now);
+            pick = pickAt(now);
+        }
+        // this very tick lives much longer than your click: is the next one worse? cliff() can only send it in time when that is known, so this look is
+        // made also when the time of the last looks is not paid back yet
+        if (cliffNext && !nextOff && pick < 0 && now > 0 && now < g.last && g.state[now] == DEAD && g.life[now] >= std::max(st(60), g.base + st(30)) && g.state[now + 1] == UNKNOWN) {
+            look(layer, p1, p2, now, now + 1);
             pick = pickAt(now);
         }
         buf.trackMovers = false;

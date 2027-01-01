@@ -7,6 +7,8 @@
 namespace synca::brand {
     // the cat, `height` points high (anchor in the middle)
     cocos2d::CCNode* cat(float height);
+    // only the light of its dots, the same size (its opacity = how strong)
+    cocos2d::CCNode* catGlow(float height);
     // the name, `width` points wide (anchor in the middle)
     cocos2d::CCNode* word(float width);
     // the cat over the name, in a box `width` wide (the welcome); `intro`: the dots fly together first

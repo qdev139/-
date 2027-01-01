@@ -1,6 +1,6 @@
 #pragma once
 
-// WHAT EVERY THEME DOES (v1.0.9): its own page change (a shader of sora_shaders2.hpp) and its own two sounds:
+// WHAT EVERY THEME DOES (v1.0.9): its own page change (a shader of sora_shaders2.hpp / sora_shaders3.hpp) and its own two sounds:
 //   synca-pick-<sound>.mp3   when the theme is chosen (a whale for the ocean, a collapsing star for the black hole ...)
 //   synca-move-<sound>.mp3   when the page changes
 // Both are made by tools/make-theme-sounds.ps1. The table is in the order of STUDIO_THEMES.
@@ -11,7 +11,7 @@ namespace synca::fx {
 
     // the page changes; HEX is the hexagon tunnel of the main theme
     enum Wipe { HEX, WAVE, HOLE, SPIRAL, CODE, FIRE, CUBE, GATE, CLOUD, SHARD, PRISM, RAIN, PETAL, BLOOM, INK, GLITCH, FLOW, NEON, FROST, STARS,
-        AURORA, BUBBLE, SPARK, HEART, PLAIN, SHUTTER, STAR, WIPE_COUNT };
+        AURORA, BUBBLE, SPARK, HEART, PLAIN, SHUTTER, STAR, LOLLIPOP, WIPE_COUNT };
 
     struct ThemeFx {
         int wipe;
@@ -65,6 +65,7 @@ namespace synca::fx {
         { GLITCH, 0.f, 0.62f, "demon" },     // DEMON SHOT
         { FLOW, 0.f, 0.68f, "flow" },        // AFTERFLOW
         { STAR, 0.f, 0.86f, "metal" },       // NIGHT STAR
+        { LOLLIPOP, 0.f, 1.00f, "candy" },   // ALYA
     };
 
     inline ThemeFx const& of(int theme) { return THEME_FX[theme >= 0 && theme < THEME_COUNT ? theme : 0]; }

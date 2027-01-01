@@ -89,10 +89,13 @@ CCNode* makeSpaceBackdrop(float w, float h) {
 }
 
 namespace {
-constexpr unsigned int AFTERFLOW_LOOP = 2731355u, NIGHTSTAR_LOOP = 2822400u;   // (samples; printed by tools/make-theme-sounds.ps1)
+// (samples; printed by tools/make-theme-sounds.ps1)
+struct SongLoop { std::string_view file; unsigned int samples; };
+constexpr SongLoop LOOPS[] = { { "synca-song-afterflow.mp3", 2731355u }, { "synca-song-nightstar.mp3", 2822400u } };
 struct MenuMusic : CCObject {
     enum class State { Idle, In, Playing, Out, Change } state = State::Idle;
     std::string playing;   // the file the channel plays
+    bool own = false;      // it is the theme's song (not one of the two tracks)
     float fade = 1.f;      // the song alone (while one gives way to the next, the game's own music stays down)
     float level = 0.f;
     int channelId = -1;
@@ -185,17 +188,23 @@ struct MenuMusic : CCObject {
         if (channel()) return;
         auto* engine = FMODAudioEngine::sharedEngine();
         playing = wanted();
+        own = false;
         if (!playing.empty()) {
             channelId = engine->playEffect(Mod::get()->expandSpriteName(playing.c_str()).c_str(), 1.f, 0.f, 0.01f);
             if (auto* c = channel()) {
                 c->setMode(FMOD_LOOP_NORMAL);
                 c->setLoopCount(-1);
-                // the two composed ones are loops with a second round them; the others play whole and start again
-                unsigned int loop = playing == "synca-song-afterflow.mp3" ? AFTERFLOW_LOOP : playing == "synca-song-nightstar.mp3" ? NIGHTSTAR_LOOP : 0u;
+                // these are loops with a second round them; the others play whole and start again
+                unsigned int loop = 0u;
+                for (auto const& l : LOOPS) if (playing == l.file) loop = l.samples;
+                if (float clip = STUDIO_THEMES[std::clamp(studio.themeIndex, 0, THEME_COUNT - 1)].clip; clip > 0.f) {
+                    c->setLoopPoints(0u, FMOD_TIMEUNIT_MS, static_cast<unsigned int>(clip * 1000.f) - 1u, FMOD_TIMEUNIT_MS);
+                }
                 if (loop) {
                     c->setLoopPoints(44100u, FMOD_TIMEUNIT_PCM, 44100u + loop - 1u, FMOD_TIMEUNIT_PCM);
                     c->setPosition(44100u, FMOD_TIMEUNIT_PCM);
                 }
+                own = true;
                 log::debug("menu music: {}", playing);
                 return;
             }
@@ -307,6 +316,17 @@ void playThemeSound(char const* kind, int theme) {
         return;
     }
     playUiSound(fmt::format("synca-{}-{}.mp3", kind, fx::of(theme).sound).c_str());
+}
+
+double menuSongAt(char const* file) {
+#ifndef GEODE_IS_MOBILE
+    auto& music = MenuMusic::get();
+    auto* c = file && music.own && music.playing == file ? music.channel() : nullptr;
+    bool paused = true;
+    unsigned int ms = 0;
+    if (c && c->getPaused(&paused) == FMOD_OK && !paused && c->getPosition(&ms, FMOD_TIMEUNIT_MS) == FMOD_OK) return ms / 1000.0;
+#endif
+    return -1.0;
 }
 
 void menuMusicTheme() {

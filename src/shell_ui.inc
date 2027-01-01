@@ -17,7 +17,7 @@
     static constexpr float HEAD_AWAY = 180.f, TITLE_AWAY = -760.f, FOOT_AWAY = -100.f;
 
     // THE LAYOUTS (v1.0.9): where the parts of the menu stand. Saved as studio-layout, chosen on Themes > Layouts.
-    enum Layout { L_CLASSIC, L_TOWER, L_ORBIT, L_COCKPIT, L_COUNT };
+    enum Layout { L_CLASSIC, L_TOWER, L_ORBIT, L_COCKPIT, L_MIRROR, L_SPOTLIGHT, L_CONSOLE, L_HALO, L_COUNT };   // (the number is saved: new ones at the end)
     inline static int s_layout = L_CLASSIC;
     float m_listH = 474.f, m_listCY = 375.f;              // the lists: how tall, and their centre from the top (138..612)
     float m_pageScale = 1.f, m_titleScale = 1.f, m_footScale = 1.f;
@@ -30,7 +30,26 @@
         s_layout = std::clamp(static_cast<int>(Mod::get()->getSavedValue<int64_t>("studio-layout", 0)), 0, L_COUNT - 1);
         // a layer drawn at `s` of its size whose point (0, from) comes to (x, to); from / to are counted from the top
         auto fit = [](float s, float x, float from, float to) { return CCPoint(x, (MENU_HEIGHT - to) - s * (MENU_HEIGHT - from)); };
-        if (s_layout == L_TOWER) {   // the tabs stand in a tower at the left, the pages are taller
+        if (s_layout == L_MIRROR) {   // the tower at the right; on Home the dial is at the left
+            m_titleScale = 0.80f;
+            m_titleAt = fit(m_titleScale, 34.f, 101.f, 40.f);
+            m_pageScale = m_footScale = 0.83f;
+            m_listH = 660.f;
+            m_pageAt = fit(m_pageScale, 5.f, m_listCY - m_listH / 2.f, 76.f);
+            m_footAt = fit(m_footScale, 5.f, FOOT_Y, 652.f);
+            m_headAt = CCPoint(MIRROR_X, 0.f);
+            m_headAway = CCPoint(MIRROR_X + 240.f, 0.f);
+            m_titleAway = m_eyeAway = m_titleAt + CCPoint(0.f, 160.f);
+            m_footAway = m_footAt + CCPoint(0.f, FOOT_AWAY);
+        }
+        else if (s_layout == L_CONSOLE) {   // every bar at the bottom, the page on top
+            m_titleAt = m_pageAt = CCPoint(0.f, 61.f);
+            m_footAt = CCPoint(0.f, 60.f);
+            m_headAt = CCPoint(0.f, HEAD_Y - FOOT_Y);
+            m_headAway = m_headAt + CCPoint(0.f, FOOT_AWAY);
+            m_footAway = m_footAt + CCPoint(0.f, FOOT_AWAY - 60.f);
+        }
+        else if (s_layout == L_TOWER) {   // the tabs stand in a tower at the left, the pages are taller
             m_titleScale = 0.80f;
             m_titleAt = fit(m_titleScale, 194.f, 101.f, 40.f);
             m_pageScale = m_footScale = 0.83f;
@@ -59,7 +78,7 @@
             m_headAway = m_headAt + CCPoint(0.f, FOOT_AWAY);
             m_footAway = m_footAt + CCPoint(0.f, HEAD_AWAY);
         }
-        if (s_layout != L_TOWER) m_titleAway = m_titleAt + CCPoint(TITLE_AWAY, 0.f);
+        if (s_layout != L_TOWER && s_layout != L_MIRROR) m_titleAway = m_titleAt + CCPoint(TITLE_AWAY, 0.f);
     }
 
     bool overStrip(CCPoint const& world) const {
@@ -507,7 +526,9 @@
     static constexpr int MODE_DEFAULTS[8] = { 24, 4, 24, 16, 12, 24, 16, 16 };
 
     void buildHomeCard() {
-        constexpr float W = 1124.f, HH = 392.f, MID = 344.f, DX = 884.f, DY = 240.f;
+        constexpr float W = 1124.f, HH = 392.f;
+        bool halo = s_layout == L_HALO, mirror = s_layout == L_MIRROR, centre = halo || s_layout == L_SPOTLIGHT;
+        float LEFT = mirror ? 824.f : 0.f, MID = mirror ? 496.f : centre ? 812.f : 344.f, DX = mirror ? 236.f : centre ? 556.f : 884.f, DY = halo ? 200.f : 240.f, R = halo ? 92.f : 142.f;
         auto* card = live::Tilt::create(W, HH, 2.2f);
         auto* menu = ClipMenu::make(m_customScroll);
         menu->setContentSize({ W, HH });
@@ -519,30 +540,30 @@
         m_dialMode = std::clamp(static_cast<int>(Mod::get()->getSavedValue<int64_t>("shell-dial-mode", 0)), 0, SM_COUNT - 1);
         auto line = themeColor({ 255, 150, 224 });
         // the texts stand on dark bands that melt away at both ends, not on a box
-        fadeBand(card, -70.f, HH - 262.f, 420.f, 262.f, { 6, 2, 10 }, 150, -2);
-        fadeBand(card, 280.f, HH - 262.f, 420.f, 262.f, { 6, 2, 10 }, 130, -2);
+        fadeBand(card, LEFT - 70.f, HH - 262.f, 420.f, 262.f, { 6, 2, 10 }, 150, -2);
+        fadeBand(card, MID - 64.f, HH - 262.f, 420.f, 262.f, { 6, 2, 10 }, 130, -2);
 
         // ---- left: the gamemode
         m_dialName = shellLabel("", synca::fontTitle(), { 255, 240, 255 }, 280.f, 62.f, 1.9f, 0.6f);
-        m_dialName->setPosition({ 14.f, HH - 40.f });
+        m_dialName->setPosition({ LEFT + 14.f, HH - 40.f });
         card->addChild(m_dialName, 3);
         auto* helps = shellLabel("The buffer helps here", synca::fontDisplay(), { 255, 240, 255 }, 210.f, 24.f, 0.56f, 0.3f);
-        helps->setPosition({ 15.f, HH - 92.f });
+        helps->setPosition({ LEFT + 15.f, HH - 92.f });
         card->addChild(helps, 3);
         auto* on = toggleItem(0, menu_selector(BufferMenu::onHomeHelps), studio.modeTicks[m_dialMode] > 0, 50.f, 25.f);
-        on->setPosition({ 268.f, HH - 92.f });
+        on->setPosition({ LEFT + 268.f, HH - 92.f });
         menu->addChild(on);
         m_home.helps = typeinfo_cast<live::Switch*>(on->getNormalImage());
         static constexpr char const* NAMES[4] = { "Stage", "Clicks saved this session", "Spots learned here", "Physics" };
         for (int i = 0; i < 4; ++i) {
             float y = HH - 132.f - 34.f * static_cast<float>(i);
-            fadeBand(card, 0.f, y - 17.f, 300.f, 1.f, line, 90, 1);
+            fadeBand(card, LEFT, y - 17.f, 300.f, 1.f, line, 90, 1);
             auto* name = shellLabel(NAMES[i], synca::fontBody(), { 244, 226, 250 }, 186.f, 24.f, 1.5f, 0.6f);
-            name->setPosition({ 15.f, y });
+            name->setPosition({ LEFT + 15.f, y });
             card->addChild(name, 3);
             m_home.values[i] = shellLabel("-", synca::fontDisplay(), { 255, 255, 255 }, 96.f, 22.f, 0.54f, 0.26f);
             m_home.values[i]->setAnchorPoint({ 1.f, 0.5f });
-            m_home.values[i]->setPosition({ 290.f, y });
+            m_home.values[i]->setPosition({ LEFT + 290.f, y });
             card->addChild(m_home.values[i], 3);
         }
 
@@ -580,13 +601,13 @@
             glow->setBlendFunc({ GL_SRC_ALPHA, GL_ONE });
             glow->setColor(themeColor({ 255, 60, 190 }));
             glow->setOpacity(90);
-            glow->setScale(430.f / std::max(1.f, glow->getContentSize().width));
+            glow->setScale(R * 3.03f / std::max(1.f, glow->getContentSize().width));
             glow->setPosition({ DX, DY });
             card->addChild(glow, 0);
         }
         for (int i = 0; i < 3; ++i) {
             static constexpr float SIZE[3] = { 372.f, 232.f, 196.f }, TURN[3] = { 90.f, -60.f, 44.f }, THICK[3] = { 1.2f, 3.4f, 1.4f };
-            auto* ring = live::hexLine(SIZE[i], THICK[i]);
+            auto* ring = live::hexLine(SIZE[i] * R / 142.f, THICK[i]);
             if (!ring) continue;
             ring->setColor(themeColor(i == 1 ? ccColor3B { 176, 96, 255 } : ccColor3B { 255, 140, 220 }));
             ring->setOpacity(i == 1 ? 150 : 90);
@@ -594,17 +615,21 @@
             card->addChild(ring, 1);
             if (moving()) ring->runAction(CCRepeatForever::create(CCRotateBy::create(std::abs(TURN[i]), TURN[i] > 0.f ? 360.f : -360.f)));
         }
-        m_dial = HexDial::create(142.f, m_customScroll);
+        if (auto* frames = energy::HexFrames::create(R * 1.06f)) {
+            frames->setPosition({ DX, DY });
+            card->addChild(frames, 2);
+        }
+        m_dial = HexDial::create(R, m_customScroll);
         m_dial->m_get = [this] { return studio.modeTicks[m_dialMode]; };
         m_dial->m_most = [this] { return STUDIO_MODES[m_dialMode].maxTicks; };
         m_dial->m_set = [this](int ticks) { onModeSlider(m_dialMode, static_cast<float>(ticks)); };
         m_dial->setPosition({ DX, DY });
         card->addChild(m_dial, 4);
         m_dialIconAt = CCPoint(DX, DY);
-        m_dialIconScale = 3.3f;
+        m_dialIconScale = halo ? 2.3f : 3.3f;
 
         // ---- under them: the gamemodes, each on its own hexagon
-        if (auto* floor = live::hexBar(W - 10.f, 70.f, live::FADED)) {
+        if (auto* floor = halo ? nullptr : live::hexBar(W - 10.f, 70.f, live::FADED)) {
             floor->setPosition({ W / 2.f, 36.f });
             floor->setOpacity(150);
             card->addChild(floor, 0);
@@ -627,7 +652,7 @@
                     }
                 }
             }
-            if (auto* icon = synca::modeIconNode(i)) {
+            if (auto* icon = energy::JumpIcon::create(i, { 0.f, 0.f }, 1.f, 5)) {
                 icon->setScale(icon->getScale() * 0.95f);
                 icon->setPosition({ BW / 2.f, 64.f });
                 body->addChild(icon, 3);
@@ -645,6 +670,7 @@
             item->setUserFlag("synca-switch", true);
             synca::motion::Hover::attach(item, 1.08f);
             item->setPosition({ W / 2.f + (static_cast<float>(i) - 3.5f) * 138.f, 44.f });
+            if (float a = 0.7853982f * static_cast<float>(i); halo) item->setPosition({ DX + 190.f * std::sin(a), DY + 147.f * std::cos(a) });
             menu->addChild(item);
         }
         for (auto& s : m_dialShown) s = -1;
@@ -822,7 +848,7 @@
                     body->addChild(flow, 1);
                 }
             }
-            if (auto* icon = synca::modeIconNode(i)) {
+            if (auto* icon = energy::JumpIcon::create(i, { 0.f, 0.f }, 1.f, 5)) {
                 icon->setScale(icon->getScale() * 0.7f);
                 icon->setPosition({ BW / 2.f, BH / 2.f + 6.f });
                 body->addChild(icon, 2);
@@ -925,13 +951,7 @@
             d.dial->m_set = [this, i](int ticks) { onReleaseSlider(i, static_cast<float>(ticks)); };
             d.dial->setPosition({ CX, CY });
             card->addChild(d.dial, 4);
-            CCNode* icon = ICONS[i] >= 0 ? synca::modeIconNode(ICONS[i]) : CCSprite::createWithSpriteFrameName("dashRing_01_001.png");
-            if (icon) {
-                if (ICONS[i] < 0) icon->setScale(38.f / std::max(1.f, icon->getContentSize().width));
-                else icon->setScale(icon->getScale() * 1.3f);
-                icon->setPosition({ CX, CY + 32.f });
-                card->addChild(icon, 5);
-            }
+            if (auto* icon = energy::JumpIcon::create(ICONS[i], { CX, CY + 32.f }, 1.3f)) card->addChild(icon, 5);
             d.ticks = shellLabel("", synca::fontTitle(), { 255, 255, 255 }, 130.f, 34.f, 0.8f, 0.36f, false);
             d.ticks->setPosition({ CX, CY - 16.f });
             card->addChild(d.ticks, 5);
@@ -1067,9 +1087,9 @@
         applyTheme(studio.themeIndex, middleOf(sender));
     }
 
-    // LAYOUTS: four small pictures of the menu
+    // LAYOUTS: a small picture of the menu for each
     void buildLayoutCard() {
-        constexpr float W = 1124.f, HH = 330.f, CW = 262.f, CH = 300.f;
+        constexpr float W = 1124.f, HH = 466.f, CW = 262.f, CH = 222.f;
         auto* card = live::Tilt::create(W, HH, 1.6f);
         auto* menu = ClipMenu::make(m_customScroll);
         menu->setContentSize({ W, HH });
@@ -1080,7 +1100,9 @@
         m_wide.push_back({ card, 0, 3, HH, menu });
         struct Info { char const* name; char const* line; };
         static constexpr Info INFO[L_COUNT] = { { "CLASSIC", "Tabs on top, three columns." }, { "TOWER", "Tabs stand at the left, taller pages." },
-            { "ORBIT", "Tabs turn on a bow at the bottom." }, { "COCKPIT", "The dashboard below, cards turned to you." } };
+            { "ORBIT", "Tabs turn on a bow at the bottom." }, { "COCKPIT", "The dashboard below, cards turned to you." },
+            { "MIRROR", "Tabs at the right, the dial at the left." }, { "SPOTLIGHT", "Home: the dial in the middle." },
+            { "CONSOLE", "Every bar at the bottom, pages on top." }, { "HALO", "Home: the gamemodes round the dial." } };
         for (int i = 0; i < L_COUNT; ++i) {
             bool lit = i == s_layout;
             auto* body = CCNode::create();
@@ -1091,7 +1113,7 @@
             }
             auto* d = CCDrawNode::create();
             d->setBlendFunc({ GL_ONE, GL_ONE_MINUS_SRC_ALPHA });
-            d->setPosition({ 20.f, 148.f });
+            d->setPosition({ 20.f, 84.f });
             body->addChild(d, 1);
             auto hot = themeColor({ 255, 74, 178 }), soft = themeColor({ 196, 120, 226 });
             auto ink = [](ccColor3B c, float a) { return ccColor4F { c.r / 255.f * a, c.g / 255.f * a, c.b / 255.f * a, a }; };
@@ -1103,6 +1125,11 @@
             constexpr float PW = 222.f, PH = 128.f;
             box(0.f, 0.f, PW, PH, ink({ 10, 4, 18 }, 0.75f), ink(lit ? ccColor3B { 255, 255, 255 } : soft, lit ? 0.9f : 0.4f));
             auto tabs = ink(hot, 0.95f), other = ink(soft, 0.32f), panel = ink(soft, 0.22f), rim = ink(soft, 0.6f), none = ink(soft, 0.f);
+            auto gem = [&](float x, float y, float r) {
+                CCPoint hex[6];
+                for (int n = 0; n < 6; ++n) hex[n] = CCPoint(x, y) + CCPoint(std::sin(1.0471976f * n), std::cos(1.0471976f * n)) * r;
+                d->drawPolygon(hex, 6, panel, r > 10.f ? 1.2f : 0.5f, r > 10.f ? tabs : rim);
+            };
             if (i == L_CLASSIC) {
                 box(60.f, 114.f, 104.f, 8.f, other, none);
                 box(78.f, 114.f, 24.f, 8.f, tabs, none);
@@ -1125,6 +1152,29 @@
                 }
                 box(8.f, 5.f, 206.f, 6.f, other, none);
             }
+            else if (i == L_MIRROR) {
+                box(178.f, 6.f, 38.f, 116.f, panel, rim);
+                for (int k = 0; k < 7; ++k) box(182.f, 88.f - 11.f * k, 30.f, 7.f, k == 2 ? tabs : other, none);
+                gem(44.f, 72.f, 27.f);
+                for (int k = 0; k < 2; ++k) box(82.f + 46.f * k, 48.f, 40.f, 50.f, panel, rim);
+                box(8.f, 22.f, 162.f, 14.f, panel, rim);
+                box(8.f, 6.f, 162.f, 7.f, other, none);
+            }
+            else if (i == L_SPOTLIGHT || i == L_HALO) {
+                box(60.f, 114.f, 104.f, 8.f, other, none);
+                box(78.f, 114.f, 24.f, 8.f, tabs, none);
+                for (int k = 0; k < 2; ++k) box(k ? 166.f : 8.f, 42.f, 48.f, 60.f, panel, rim);
+                if (i == L_HALO) for (int k = 0; k < 8; ++k) gem(111.f + 42.f * std::sin(0.7853982f * k), 62.f + 36.f * std::cos(0.7853982f * k), 7.f);
+                else box(8.f, 20.f, 206.f, 12.f, panel, rim);
+                gem(111.f, i == L_HALO ? 62.f : 72.f, i == L_HALO ? 20.f : 30.f);
+                box(8.f, 6.f, 206.f, 7.f, other, none);
+            }
+            else if (i == L_CONSOLE) {
+                for (int k = 0; k < 3; ++k) box(8.f + 70.f * k, k == 1 ? 50.f : 36.f, 64.f, k == 1 ? 60.f : 74.f, panel, rim);
+                box(8.f, 20.f, 206.f, 8.f, other, none);
+                box(60.f, 6.f, 104.f, 8.f, other, none);
+                box(78.f, 6.f, 24.f, 8.f, tabs, none);
+            }
             else {
                 box(8.f, 114.f, 206.f, 8.f, other, none);
                 quad(CCPoint(8.f, 22.f), CCPoint(68.f, 32.f), CCPoint(68.f, 98.f), CCPoint(8.f, 108.f), panel, rim);
@@ -1134,21 +1184,21 @@
                 box(78.f, 6.f, 24.f, 8.f, tabs, none);
             }
             auto* name = shellLabel(INFO[i].name, synca::fontTitle(), { 255, 246, 252 }, CW - 40.f, 34.f, 1.05f, 0.4f, false);
-            name->setPosition({ CW / 2.f, 112.f });
+            name->setPosition({ CW / 2.f, 60.f });
             body->addChild(name, 2);
             auto* line = shellLabel(INFO[i].line, synca::fontBody(), { 236, 212, 244 }, CW - 34.f, 22.f, 1.35f, 0.5f, false);
-            line->setPosition({ CW / 2.f, 78.f });
+            line->setPosition({ CW / 2.f, 36.f });
             body->addChild(line, 2);
             if (lit) {
                 auto* now = shellLabel("IN USE", synca::fontDisplay(), { 255, 150, 224 }, 120.f, 18.f, 0.44f, 0.26f, false);
-                now->setPosition({ CW / 2.f, 44.f });
+                now->setPosition({ CW / 2.f, 16.f });
                 body->addChild(now, 2);
             }
             auto* item = CCMenuItemSpriteExtra::create(body, this, menu_selector(BufferMenu::onLayoutPick));
             item->setTag(i);
             item->setUserFlag("synca-fx", true);
             synca::motion::Hover::attach(item, 1.03f);
-            item->setPosition({ 143.f + 279.f * static_cast<float>(i), HH / 2.f });
+            item->setPosition({ 143.f + 279.f * static_cast<float>(i % 4), i < 4 ? 351.f : 115.f });
             menu->addChild(item);
         }
     }
@@ -1708,7 +1758,7 @@
         m_bandLine = nullptr;
         m_bandCards.fill(nullptr);
         m_ring = nullptr;
-        m_graphNode = nullptr;
+        m_lateName = nullptr;
         m_graphInfo = m_graphForecast = nullptr;
         m_tutButton = nullptr;
         m_marks.clear();
@@ -1730,6 +1780,7 @@
         else if (m_tab == 6 && m_view == 2) buildGraphPage();
         else if (m_tab == 6) buildClickPage();
         else if (m_tab == 21) buildBandPage();
+        else if (m_tab == 23) buildLatePage();
         else if (m_tab == 17 && m_view < 3) buildTerminalPage();
         else if (m_tab == 8 && m_view == 1) buildCalibration();
         else if (studioPartsFor(m_tab)) {
@@ -1916,7 +1967,7 @@
         m_buttonMenu->setPosition({ 0.f, 0.f });
         m_headLayer->addChild(m_buttonMenu, 5);
 
-        bool tower = s_layout == L_TOWER, orbit = s_layout == L_ORBIT;
+        bool mirror = s_layout == L_MIRROR, tower = mirror || s_layout == L_TOWER, orbit = s_layout == L_ORBIT;
         if (tower) {
             if (auto* plate = live::cardPanel(178.f, 656.f, false)) {
                 plate->setPosition({ 97.f, MENU_HEIGHT / 2.f });
@@ -1924,9 +1975,11 @@
             }
         }
         // the cat and the name; a gradient in the theme's colours travels through both
-        if (auto* mark = synca::brand::cat(tower ? 78.f : 64.f)) {
-            mark->setPosition(tower ? layoutPoint(97.f, 62.f) : layoutPoint(44.f, HEAD_Y));
-            m_headLayer->addChild(mark, 3);
+        // (a click on the cat starts the tutorial)
+        if (auto* mark = view::GlowCat::create(tower ? 78.f : 64.f)) {
+            auto* item = CCMenuItemSpriteExtra::create(mark, this, menu_selector(BufferMenu::onReplayTutorial));
+            item->setPosition(tower ? layoutPoint(97.f, 62.f) : layoutPoint(44.f, HEAD_Y));
+            m_buttonMenu->addChild(item);
         }
         if (auto* word = synca::brand::word(tower ? 140.f : 168.f)) {
             word->setPosition(tower ? layoutPoint(97.f, 122.f) : layoutPoint(174.f, HEAD_Y));
@@ -2023,12 +2076,12 @@
             auto* item = CCMenuItemSpriteExtra::create(body, this, menu_selector(BufferMenu::onClose));
             item->setUserFlag("synca-fx", true);
             synca::motion::Hover::attach(item, 1.12f);
-            item->setPosition(layoutPoint(1150.f, HEAD_Y));
+            item->setPosition(layoutPoint(mirror ? 26.f - MIRROR_X : 1150.f, HEAD_Y));
             m_buttonMenu->addChild(item);
         }
     }
 
-    static constexpr float HEAD_Y = 40.f;
+    static constexpr float HEAD_Y = 40.f, MIRROR_X = 986.f;   // (MIRROR: how far the tower moves to the right)
 
     void buildTitleRow() {
         m_titleLayer = CCNode::create();

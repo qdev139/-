@@ -98,14 +98,13 @@ void BufferMenu::buildBandPage() {
     for (int band = 0; band < studio.bandCount; ++band) {
         bool lastOne = band == studio.bandCount - 1;
         constexpr float W = 364.f;
-        float more = lastOne ? 50.f : 0.f, h = 196.f + more;
+        float more = lastOne ? 50.f : 0.f, h = 218.f + more;
         ClipMenu* menu = nullptr;
         auto* card = wideCard(band % 3, 1, h, fmt::format("{} {}", synca::trText("BAND"), band + 1), synca::uiart::IC_BANDS, menu);
         m_bandCards[static_cast<size_t>(band)] = card;
-        if (auto* gem = live::hexGem(17.f, view::BandLine::color(band), view::mix(view::BandLine::color(band), { 70, 24, 150 }, 0.5f))) {
-            gem->setPosition({ W - 62.f, h - 25.f });
-            card->addChild(gem, 3);
-        }
+        auto* stone = view::Light::create();   // (in the band's own colour, like on the timeline)
+        view::gem(stone->mesh, { W - 62.f, h - 25.f }, 9.f, view::BandLine::color(band));
+        card->addChild(stone, 3);
         if (studio.bandCount > 1) {
             auto* x = actionItem("X", menu_selector(BufferMenu::onBandButton), 300 + band, 26.f, 24.f, ccc4(76, 28, 90, 255));
             x->setPosition({ W - 32.f, h - 25.f });
@@ -116,6 +115,9 @@ void BufferMenu::buildBandPage() {
         says->setPosition({ W / 2.f, h - 98.f });
         card->addChild(says, 3);
         m_bandLabels.push_back(says);
+        auto* strip = view::BandStrip::create(W - 56.f, band, view::BandLine::color(band));
+        strip->setPosition({ 28.f, h - 121.f });
+        card->addChild(strip, 3);
         float y = more + 72.f;
         for (int field = 0; field < 2; ++field) {
             float x0 = field == 0 ? 20.f : 194.f;

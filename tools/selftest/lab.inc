@@ -112,6 +112,7 @@ namespace lab {
     }
 
     std::string shipObjects(Scene const& s);   // (ship.inc)
+    std::string pictureObjects(float step, float rise, float tight);   // (late.inc)
     std::string build(Scene const& s) {
         int speed = static_cast<int>(s.get("speed", 0)), mode = static_cast<int>(s.get("mode", 0));
         bool mini = s.get("mini", 0) > 0.f;
@@ -125,6 +126,7 @@ namespace lab {
             "kA22,0,kA23,0,kA24,0,kA27,1,kA40,1,kA41,1,kA42,1,kA28,0,kA29,0,kA31,1,kA32,1,kA36,0,kA43,0,kA44,0,kA45,1,kA33,1,kA34,1,kA35,0,"
             "kA37,1,kA38,1,kA39,1,kA19,0,kA26,0,kA20,0,kA21,0,kA11,0;", mode, mini ? 1 : 0, s.get("dual", 0) > 0.f ? 1 : 0, speed);
         if (s.get("ship", 0) > 0.f) return head + shipObjects(s) + fmt::format("1,1,2,{:.2f},3,15;", g_end + 900.f);
+        if (s.get("pic", 0) > 0.f) return head + pictureObjects(step, step * (mini ? 2.f : 1.f), s.get("tight", 0));
         if (s.get("wave", 0) > 0.f) return head + waveObjects(s);
         float next = s.get("next", -1.f);
         int spikes = static_cast<int>(s.get("spikes", 0));
@@ -221,7 +223,7 @@ namespace lab {
         float frac = s.get("frac", 0.f);
         bool pre = g_pre < 0.f, wasAir = false;
         int release = -1, preRelease = -1;
-        for (int guard = 0; guard < 2400; ++guard) {
+        for (int guard = 0; guard < static_cast<int>(s.get("ticks", 2400)); ++guard) {
             auto* p = icon(l);
             if (p->m_isDead) break;
             float x = p->getPositionX();
@@ -313,7 +315,7 @@ namespace lab {
         g_wantUp = test % 2 == 1;
         g_waveRun = true;
         std::string path;
-        for (int guard = 0; guard < 2400; ++guard) {
+        for (int guard = 0; guard < static_cast<int>(s.get("ticks", 2400)); ++guard) {
             auto* p = icon(l);
             if (p->m_isDead) {
                 out.diedAt = g_ticks;
@@ -656,9 +658,12 @@ namespace lab {
         synca::spam::evenOn = s.get("even", 1.f) > 0.5f;
         synca::wallNow = s.get("wallnow", 1.f) > 0.5f;
         synca::robotLiftOn = s.get("rlift", 1.f) > 0.5f;
+        synca::robotHigher = s.get("rhigh", 1.f) > 0.5f;
+        synca::cliffNext = s.get("cnext", 1.f) > 0.5f;
+        synca::moversOnce = s.get("monce", 1.f) > 0.5f;
         synca::tp::switchOn = s.get("swon", 1.f) > 0.5f;
         synca::orbKeep = s.get("orbkeep", 1.f) > 0.5f;
-        synca::spamJumps = s.get("spamjumps", 1.f) > 0.5f;
+        synca::waveRoomOn = s.get("wroom", 1) > 0.f; synca::spamJumps = s.get("spamjumps", 1.f) > 0.5f;
         synca::air::own = static_cast<int>(s.get("aown", 10));
         synca::air::past = static_cast<int>(s.get("apast", 130));
         synca::corridor::exact = static_cast<int>(s.get("portals", 1));
@@ -684,7 +689,7 @@ namespace lab {
         size_t next = 0;
         float frac = s.get("frac", 0.f);
         bool trace = s.get("trace", 0) > 0.f && way == 0 && g_state == 6 && g_run == 0;
-        for (int guard = 0; guard < 2400; ++guard) {
+        for (int guard = 0; guard < static_cast<int>(s.get("ticks", 2400)); ++guard) {
             auto* p = icon(l);
             if (p->m_isDead) {
                 out.diedAt = g_ticks;
@@ -785,6 +790,7 @@ namespace lab {
     bool solveStep(PlayLayer* l, Scene const& s) {
         if (g_solveRuns == 0) {
             g_best = g_d.plan;
+            g_rng.seed(static_cast<unsigned>(s.get("seed", 7)));
             g_bestTick = -1;
             g_stale = 0;
             g_try = g_best;
@@ -917,6 +923,21 @@ namespace lab {
             g_state = 6;
             return false;
         }
+        if (int m = static_cast<int>(s.get("map", -1)); m >= 0 && g_run == 0 && g_series == 0) {   // map=N: click N at other times (rows) and lengths (columns), the others as they are: what lives
+            size_t i = static_cast<size_t>(m) * 2;
+            int from = static_cast<int>(s.get("mfrom", 4)), to = static_cast<int>(s.get("mto", 44)), stop = static_cast<int>(s.get("mpast", 0));
+            for (int by = -12; by <= 14; by += 1) {
+                std::string line;
+                for (int len = from; len <= to; len += std::max(1, static_cast<int>(s.get("mstep", 2)))) {
+                    auto e = g_best;
+                    e[i] += by;
+                    e[i + 1] = e[i] + len;
+                    auto r = play(l, s, e, 0);
+                    line += r.alive ? 'S' : stop > 0 && icon(l)->getPositionX() >= stop ? 'o' : '.';
+                }
+                note("{} map t{} ({:+}) len {}..{}: {}", s.name, g_best[i] + by, by, from, to, line);
+            }
+        }
         if (g_run == 0) {
             synca::memory.clear();
             synca::waveRhythmForget();
@@ -928,6 +949,7 @@ namespace lab {
             synca::nextForget();
             synca::pfix::forget();
             synca::robotHold = {};
+            if (s.get("forget", 0) > 1.f) synca::waveRhythmForget();   // (2: nor the rhythm of your wave clicks)
         }
         if (g_run == 0 && g_series == 2 && s.get("prac", 0) == 3.f) {   // in practice mode: a checkpoint, wrong clicks, a respawn, then on
             g_cpAt = static_cast<int>(s.get("cp", 150));
@@ -1024,6 +1046,7 @@ namespace lab {
         g_run = 0;
         if (++g_series == 1 && s.get("skip1", 0) > 0.f) ++g_series;   // (skip1: without the old code)
         if (g_series < 3) return false;
+        if (synca::profChecks > 0) note("{} | GHOST per tick: move {:.1f} us, collision {:.1f} us (our filter {:.1f}, the game {:.1f}), {:.0f} objects, {} checks", s.name, synca::profAdvanceUs / synca::profChecks, synca::profCollideUs / synca::profChecks, synca::profFilterUs / synca::profChecks, synca::profOrigUs / synca::profChecks, static_cast<double>(synca::profObjects) / synca::profChecks, synca::profChecks);
         static char const* names[] = { "no buffer", "v1.0.7", "NEW" };
         static char const* prac[] = { "no buffer", "no way", "PRACTICE" };
         for (int i = 0; i < 3; ++i) {
@@ -1068,6 +1091,11 @@ namespace lab {
 #include "ship.inc"
 #include "spam.inc"
 #include "replay.inc"
+#include "late.inc"
+    std::string shipLevel(Scene const& s) {   // (ship=1 shape=6 raw=FILE: a real level, flown from a start position of ours)
+        auto text = rawLevel(s);
+        return text + shipObjects(s);
+    }
 
     void report(Scene const& s) {
         int early = static_cast<int>(s.get("early", 44));
@@ -1183,7 +1211,7 @@ namespace lab {
             level->m_levelName = "lab";
             level->m_levelType = GJLevelType::Editor;
             if (!s.file.empty()) g_d = readScene(s.file);
-            level->m_levelString = cocos2d::ZipUtils::compressString(!s.raw.empty() ? rawLevel(s) : s.file.empty() ? build(s) : drawnLevel(g_d, static_cast<int>(s.get("dense", 0))), false, 0, 11);
+            level->m_levelString = cocos2d::ZipUtils::compressString(!s.raw.empty() && s.get("ship", 0) > 0.f ? shipLevel(s) : !s.raw.empty() ? rawLevel(s) : s.file.empty() ? build(s) : drawnLevel(g_d, static_cast<int>(s.get("dense", 0))), false, 0, 11);
             if (!s.kept.empty()) {
                 std::string text;
                 readKept(s.kept, text);
@@ -1232,9 +1260,16 @@ namespace lab {
                 g_state = 10;
                 return;
             }
-            if (!s.raw.empty()) {
+            if (!s.raw.empty() && s.get("ship", 0) <= 0.f) {
                 g_series = g_run = 0;
                 g_state = 9;
+                return;
+            }
+            if (s.get("rescue", 0) > 0.f) {
+                lateBench(l, s);
+                ++g_at;
+                g_state = 1;
+                g_waited = 0;
                 return;
             }
             if (s.get("ship", 0) > 0.f) {

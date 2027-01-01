@@ -686,7 +686,7 @@ void BufferMenu::buildStraightPage() {
     addSlider("Line height (ship)", y, -60.f, 60.f, static_cast<float>(studio.sfHeight),
         [this](geode::SliderNode*, float value) { onSfSlider(4, value); });
     y += ROW;
-    addSlider("Look ahead (ship)", y, 24.f, 120.f, static_cast<float>(studio.sfLook),
+    addSlider("Look ahead (ship)", y, 48.f, 120.f, static_cast<float>(studio.sfLook),
         [this](geode::SliderNode*, float value) { onSfSlider(5, value); });
     y += 34.f;
     addNote("Ship: your clicks wait a few ticks to keep you on the line. Wave:", y);

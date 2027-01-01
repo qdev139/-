@@ -27,8 +27,9 @@
 // NO HELD DEATH. A press that comes after the hit is too late: you die exactly when the game says (an icon going on inside a spike looked
 // wrong and desynced the picture).
 //
-// THE WAVE TRAIL. The wave's trail keeps a point at every turn; a rescued press turns earlier, so the turn the late press made is taken out
-// and the turn is put where the rescued press really happened (no doubled line).
+// THE WAVE (v1.0.41). It used to be put onto the way of the earlier press, which looked like a jump. Now it stays where it is and its climb
+// gets steeper for a few ticks (bendWave): 2, 3, 4 or 6 times, the gentlest and shortest one that lives. It never makes up for more than a
+// press "limit" ticks late costs. Letting go ends it.
 //
 // v1.63.0, AN EARLY RELEASE THEN A LATE PRESS: when you let go just before the late press (within the limit), the release is tried later
 // too (the smallest change first), up to keeping your button down the whole time; such a press was refused before ("your button was down
@@ -46,7 +47,8 @@ namespace synca::late {
         constexpr int MAX_LIMIT = 16;
         constexpr int RING = 72;   // enough for the biggest limit at up to 1000 TPS plus a margin
         // the longest a trajectory is followed past now (ticks at 240 TPS); the gamemodes that SETTLE are followed until their jump landed
-        constexpr int HORIZON[SM_COUNT] = { 130, 16, 70, 70, 14, 130, 70, 24 };
+        constexpr int HORIZON[SM_COUNT] = { 130, 16, 70, 70, 30, 130, 70, 24 };
+        constexpr int WAVE_NEAR = 14;       // a wave that dies later than this after a press may still be saved by letting go in time
         constexpr bool SETTLES[SM_COUNT] = { true, false, true, true, false, true, true, false };
         constexpr int SETTLE_TICKS = 3;     // the press as you gave it: a jump that lands and stays 3 ticks lives
         // v1.63.0: a rescue is only used when it is clearly safe (a rescue that still died a moment later was the complaint)
@@ -152,7 +154,7 @@ namespace synca::late {
                 legend = typeinfo_cast<CCLabelBMFont*>(layer->getChildByID("synca-late-legend"));
                 if (!legend && want) {
                     legend = CCLabelBMFont::create("LATE RESCUE   red: your press as taken (X = dies)   orange: earlier ticks tried   green: used\n"
-                        "yellow ring: where you pressed   cyan box: the tick used   -N: ticks recovered", "chatFont.fnt");
+                        "yellow ring: where you pressed   cyan box: the tick used   -N: ticks recovered   xN: wave, N times as steep", "chatFont.fnt");
                     legend->setID("synca-late-legend");
                     legend->setAlignment(kCCTextAlignmentLeft);
                     legend->setAnchorPoint({ 0.f, 0.f });
@@ -348,10 +350,11 @@ namespace synca::late {
         // one trajectory from a copy (`held` = your button there): `reach` steps to now (the state then is kept), then until `horizon`
         // more steps, or (settle > 0) until a jump has landed and stayed that many steps
         bool tryRun(PlayLayer* layer, PlayerObject* from, bool held, std::vector<mc::Event> const& events, long long reach, int horizon, int settle,
-            Clock::time_point began, double budgetMs, bool& overBudget) {
+            Clock::time_point began, double budgetMs, bool& overBudget, Bend bent = {}) {
             auto& run = runner();
             int stopAt = static_cast<int>(reach) + std::max(1, horizon);
             if (!run.beginFrom(layer, from, held, events, stopAt, true, static_cast<int>(reach), settle)) return false;
+            run.bendWave(bent);
             while (!run.done()) {
                 double left = budgetMs - std::chrono::duration<double, std::milli>(Clock::now() - began).count();
                 if (left <= 0.0) {
@@ -362,20 +365,6 @@ namespace synca::late {
                 run.step(layer, left);
             }
             return run.result().kind == mc::GhostResult::Kind::Completed && run.result().hitStep < 0;
-        }
-
-        // the wave's trail keeps a point at every turn: the turns after `cutX` (the late ones) go, the rescued turns come in
-        void fixWaveTrail(PlayerObject* p1, float cutX, std::vector<CCPoint> const& turns) {
-            if (!p1 || !p1->m_isDart) return;
-            auto* streak = p1->m_waveTrail;
-            if (!streak || !streak->m_pointArray) return;
-            auto* points = streak->m_pointArray;
-            while (points->count() > 0) {
-                auto* last = typeinfo_cast<PointNode*>(points->lastObject());
-                if (!last || last->m_point.x <= cutX + 0.5f) break;
-                points->removeLastObject();
-            }
-            for (auto const& t : turns) streak->addPoint(t);
         }
 
         // a point of a motion streak moved, and the two pieces of the strip around it built again
@@ -424,13 +413,13 @@ namespace synca::late {
             applyGlide(offset);
         }
 
-        void adopt(PlayLayer* layer, PlayerObject* real, PlayerObject* g, float cutX, std::vector<CCPoint> const& turns) {
+        void adopt(PlayLayer* layer, PlayerObject* real, PlayerObject* g) {
             int mode = studioModeOf(real);
             CCPoint before = real->getPosition();
             // gravity and size switched the game's way first (their pictures), then every value of the proven state
             if (g->m_isUpsideDown != real->m_isUpsideDown) real->flipGravity(g->m_isUpsideDown, true);
             if ((g->m_vehicleSize < 1.f) != (real->m_vehicleSize < 1.f)) real->togglePlayerScale(g->m_vehicleSize < 1.f, true);
-            // the icon's own angle and spin stay: the game turns it on from there (the wave's turn, the ship's tilt animate, nothing snaps)
+            // the icon's own angle and spin stay: the game turns it on from there (the ship's tilt animates, nothing snaps)
             float angle = real->getRotation();
             bool rotating = real->m_isRotating;
             float rotationSpeed = real->m_rotationSpeed;
@@ -445,14 +434,98 @@ namespace synca::late {
             real->m_rotateSpeed = rotateSpeed;
             // the cube's spin starts the way a jump starts it (the ghost never spins: its spin is switched off)
             if (mode == SM_CUBE && !real->m_isOnGround) real->runNormalRotation(false, 1.f);
-            fixWaveTrail(real, cutX, turns);
             CCPoint after = real->getPosition();
             if (mode == SM_SPIDER) {
                 real->playSpiderDashEffect(before, after);   // the spider teleports: it gets its own dash, no glide
             }
-            else if (mode != SM_WAVE) {
-                startGlide(layer, real, before - after);   // the wave's trail already turns where the rescued press was
+            else startGlide(layer, real, before - after);
+        }
+
+        // A LATE WAVE PRESS (v1.0.41): from your icon as it is now, the button held
+        void bendWave(PlayLayer* layer, int frame, CCPoint pressedAt) {
+            auto& run = runner();
+            auto* p1 = layer->m_player1;
+            int limit = st(limitFor(SM_WAVE)), tries = 0;
+            bool held = gameHolds(p1), over = false;   // (a press that came inside a step was taken already)
+            auto began = Clock::now();
+            double budget = static_cast<double>(settings.budgetMs);
+            auto lives = [&](Bend b, int steps, int letGo = -1) {
+                auto events = held ? std::vector<mc::Event>() : pressAt(0, false);
+                if (letGo >= 0) {
+                    mc::Event release;
+                    release.id = 2;
+                    release.frame = letGo;
+                    release.down = false;
+                    events.push_back(release);
+                }
+                return tryRun(layer, p1, held, events, 0, steps, 0, began, budget, over, b);
+            };
+            auto inTime = [&](int looked) { judged = { seqNow, frame, SM_WAVE, looked }; };
+            int look = st(HORIZON[SM_WAVE]);
+            if (lives({}, look)) return inTime(look);
+            int died = run.result().hitStep;
+            if (over || died < 0) return;
+            auto original = pathOf(run);
+            CCPoint deathAt(run.result().hitX, run.result().hitY);
+            if (died > st(WAVE_NEAR)) {
+                for (int letGo : { died / 2, died * 3 / 4, died / 4 }) {
+                    if (lives({}, died + st(settings.pastDeath), letGo)) return inTime(died);
+                    if (over) return;
+                }
             }
+            judged = {};
+            ++attempts;
+            began = Clock::now();   // you are about to die, so the search may take twice the budget
+            budget *= 2.0;
+            int past = died + st(settings.pastDeath);
+            Bend used;
+            std::vector<CCPoint> way;
+            for (float slope : { 2.f, 3.f, 4.f, 6.f }) {
+                // (a press k ticks late is 2k ticks of climbing too low)
+                for (int n = 1; static_cast<float>(n) * (slope - 1.f) <= 2.f * static_cast<float>(limit) && !used.left && !over; n += 1 + n / 4) {
+                    ++tries;
+                    Bend b { slope, n };
+                    bool alive = lives(b, past);
+                    int hit = run.result().hitStep;
+                    // past the old hit and then into what comes after it: letting go in between counts as well
+                    if (!alive && !over && hit > died + 1) alive = lives(b, past, (died + hit) / 2);
+                    if (alive) {
+                        used = b;
+                        way = pathOf(run);
+                    }
+                    else if (hit >= 0 && hit < n) break;   // (it dies before the steep part is over: longer changes nothing)
+                }
+                if (used.left || over) break;
+            }
+            double ms = std::chrono::duration<double, std::milli>(Clock::now() - began).count();
+            if (used.left) {
+                bend = used;
+                ++rescues;
+                lastLine = fmt::format("Rescued a late wave press: {:.0f}x as steep for {} tick{}, {} tr{}, {:.2f} ms.", used.slope, used.left, used.left == 1 ? "" : "s",
+                    tries, tries == 1 ? "y" : "ies", ms);
+                say("LATE RESCUE applied: wave press at step {} dies as taken ({} steps on); {:.0f}x as steep for {} steps, limit {}; {} tried, must live {} steps; {:.2f} ms",
+                    frame, died, used.slope, used.left, limitFor(SM_WAVE), tries, past, ms);
+            }
+            else {
+                char const* reason = over ? "over the time budget" : "no steeper climb within the limit lives";
+                lastLine = fmt::format("Late wave press not rescued: {} ({} tried, limit {}).", reason, tries, limitFor(SM_WAVE));
+                say("LATE RESCUE refused: wave press at step {} dies as taken ({} steps on); {} ({} tried, must live {} steps, limit {}, {:.2f} ms)", frame, died, reason,
+                    tries, past, limitFor(SM_WAVE), ms);
+            }
+            if (!settings.show || features::showcase()) return;
+            showLegend(layer);
+            auto* d = rescueNode(layer);
+            if (!d) return;
+            line(d, original, 1.0f, neonPremul({ 1.f, 0.2f, 0.25f, 0.9f }));
+            cross(d, deathAt, 8.f, { 1.f, 0.15f, 0.2f, 1.f });
+            ringAt(d, pressedAt, 8.f, 1.6f, { 1.f, 0.9f, 0.2f, 1.f });
+            if (!used.left) return;
+            line(d, way, 1.8f, { 0.2f, 1.f, 0.35f, 1.f });
+            auto* label = CCLabelBMFont::create(fmt::format("x{:.0f}", used.slope).c_str(), "bigFont.fnt");
+            label->setScale(0.4f);
+            label->setColor({ 90, 255, 140 });
+            label->setPosition({ pressedAt.x, pressedAt.y + 22.f });
+            d->addChild(label);
         }
 
         // A LATE PRESS (v1.63.0). The candidates, the smallest change first (k = the press k ticks earlier, j = the release before it j ticks
@@ -468,6 +541,10 @@ namespace synca::late {
             int mode = std::clamp(base.mode, 0, SM_COUNT - 1);
             int limit = st(limitFor(mode));
             if (limit <= 0) return;
+            if (mode == SM_WAVE) {
+                if (!tap) bendWave(layer, base.frame, pressedAt);
+                return;
+            }
             long long reach = seqNow - base.seq;   // 0 when the press is checked from your icon now
             bool overBudget = false;
             int horizon = std::max(1, st(HORIZON[mode]));
@@ -581,20 +658,7 @@ namespace synca::late {
             CCPoint before = p1->getPosition();
             std::vector<CCPoint> picture;
             if (found && usedFrom) {
-                // the wave's trail: the turns after the copy the candidate started from go, its own turns come in
-                std::vector<CCPoint> turns;
-                auto const& smp = run.samples();
-                auto at = [&](int frame) {
-                    if (frame <= 0 || smp.empty()) return usedFrom->pos;
-                    auto const& sm = smp[static_cast<size_t>(std::min<int>(frame - 1, static_cast<int>(smp.size()) - 1))];
-                    return CCPoint(sm.x, sm.y);
-                };
-                if (used.j == 0 && !used.through) turns.push_back(usedFrom->pos);
-                else if (!used.through) {
-                    turns.push_back(at(used.j));
-                    turns.push_back(at(relBack - used.k));
-                }
-                adopt(layer, p1, run.keptState(), usedFrom->pos.x, turns);
+                adopt(layer, p1, run.keptState());
                 ++rescues;
                 CCPoint after = p1->getPosition();
                 std::string what = used.through ? std::string("kept your button down through the early release")
@@ -661,6 +725,29 @@ namespace synca::late {
                 d->addChild(label);
             }
         }
+    }
+
+    void bendStep(PlayerObject* p, float before) {
+        Bend* b = &bend;
+        int left = bend.left;
+        if (buf.simulating) {
+            if (ghostBend) {
+                b = ghostBend;
+                left = b->left;
+            }
+            else left = p == buf.ghost1 ? left - buf.simTick : 0;
+        }
+        if (left <= 0) return;
+        bool steep = p->m_isDart && gameHolds(p);
+        if (steep) {
+            float more = (p->getPositionY() - before) * (b->slope - 1.f);
+            p->setPosition(p->getPosition() + CCPoint(0.f, more));
+            p->m_position.y += more;
+        }
+        if (buf.simulating && !ghostBend) return;
+        b->left = steep ? left - 1 : 0;
+        // the trail is straight between its points: one where the climb is normal again
+        if (!buf.simulating && steep && !b->left && p->m_waveTrail) p->m_waveTrail->addPoint(p->getPosition());
     }
 
     void copyIcon(PlayerObject* dst, PlayerObject* src) { copyExact(dst, src); }
@@ -809,6 +896,7 @@ namespace synca::late {
     }
 
     void onReset(PlayLayer* layer) {
+        bend = {};
         endGlide(true);
         if (trailOwner == layer && trail) {
             trail->clear();
@@ -822,6 +910,7 @@ namespace synca::late {
     }
 
     void onQuit() {
+        bend = {};
         endGlide(true);
         trail = nullptr;
         trailOwner = nullptr;

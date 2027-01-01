@@ -1,3 +1,35 @@
+## v1.0.42
+- The ALYA theme plays her whole video now. Picture and song stay together and start again by themselves.
+## v1.0.41
+- ALYA plays the whole song now.
+- The NAZUNA theme is gone again.
+- Late click rescue for the wave works in a new way: a press that comes too late makes the wave climb steeper, like a mini wave, until it is past the blocks. It no longer jumps to another place. The Late Click page shows it.
+- A new light follows the cursor in the menu, and clicks have a new animation.
+- The cat in the corner glows. Click it to start the tutorial.
+## v1.0.40
+- New theme ALYA: candy colours, little hearts and a turning lollipop with her in the middle. Pages change with a lollipop that grows over the screen and is eaten again along its swirl.
+- New theme NAZUNA: a red night, turning rings of stars and spiral eyes. Pages change with her bite: the mouth snaps shut, the grin turns red, and a thread of blood widens over the screen.
+- Both have their own song and their own sounds.
+## v1.0.39
+- Ship straight fly looks through gravity, speed and size portals. Before, it stopped looking at the first portal and planned the gap behind it too late.
+- Ship: in a wide part with a wall above and below, the line keeps its height instead of following the floor, so you come into the next tight gap in the middle.
+- Look ahead (ship) starts at 48 now. Less than that was too short to plan past a portal; a smaller value you had counts as 48.
+- New look for the flight preview, Late Click, the Click Graph, the rhythm page, the stage bands and the lag map.
+- Hide in the mods folder (Home, Geode): the mod's file becomes a hidden Windows file. It still loads. It is off until you switch it on, and Explorer shows it again with Hidden items on.
+## v1.0.38
+- Wave in a place the mod does not know yet: a release or a press that would soon end in a wall waits for the moment that leaves the most room for your next click. Before, it guessed when that click comes and often let yours go at once.
+- A release over a sawblade is held until the way past it is clear. Before, a bounce right in front of the saw counted as saved.
+- Behind a speed or size portal your old click rhythm no longer counts: the mod learns the new one.
+- Pattern lock: a short tap is no longer held for the place of a later click. That could hold it about 30 ticks.
+## v1.0.37
+- The gamemode icons on Home and in Gamemodes turn to your cursor, like the panels.
+- Home: two thick 3D hexagons turn behind your icon.
+- Four new layouts in Themes > Layouts: Mirror (tabs at the right, the dial at the left), Spotlight (the dial in the middle), Console (every bar at the bottom) and Halo (the gamemodes round the dial).
+## v1.0.36
+- Update in the bottom bar installs the new version itself: it asks first, downloads it from the website, checks it and keeps your old version in the save folder. It starts with the next start of the game.
+- Robot: when your jump over a sawblade would end too low, the button stays down a little longer so you clear it. A jump that is late enough to need every tick is sent in time.
+- Swing: a click that has to be moved goes to where your next click has more room (14 ticks instead of 8). In some parts that holds a click a little longer than before.
+- Levels with many moving objects: the prediction looks at them once per tick instead of a dozen times. It costs up to 40 % less there, so more timings are looked at before your click has to go out.
 ## v1.0.35
 - Ship straight fly: your clicks are planned together with your next ones, so one early click no longer pushes the ship off the line. In drops built from loose blocks and spikes it keeps the line across the holes.
 - BEST SHIP SETTINGS on the Straight Flight page sets the values that did best in the tests: gap size 120, strength 100, dead zone 1, drift 1, look ahead 100, 13 clicks a second.
@@ -61,7 +93,7 @@
 - Cube: two quick clicks no longer count as spam. The short look-ahead for spam starts with the fourth quick click in a row, so a double jump is looked at to its end.
 
 ## v1.0.27
-- The buffer no longer plays the same stretch of a prediction twice while it tries delays: what a click shares with the last try is reused. That leaves more time to look at other timings. The idea, and the list of player values it copies, come from the open source mod Afterflow (MIT, Copyright (c) 2026 prsevend).
+- The buffer no longer plays the same stretch of a prediction twice while it tries delays: what a click shares with the last try is reused. That leaves more time to look at other timings.
 - UFO and swing: a click in the air is no longer held for your whole delay window. It waits 48 ticks at most, mostly 40.
 - Green dash orb: when the time ran out before every release was tried, the timing was written off as a death. It is now looked at again.
 
@@ -1158,7 +1190,7 @@ Built on v1.46.4 (the alpha.34 features are NOT in this build: its source is los
 # v1.30.0
 - Removed the in-game updater: no update check, no update popup, no "Check for updates" buttons, and the "Check for updates" and "Update source" settings are gone. New versions are installed by hand
 - One package for PC and phone: the CI workflow now builds Windows and Android and merges them into a single `dd3v.synca.geode` (the old separate release workflow is gone). The same file installs on both
-- New: Orb safety (setting "Orb safety", on). A click that lands while you are touching an orb is never moved. And a click that was held back to save you is dropped again when the delay would make it use a different orb than your own click, or make it miss the orb it hits now (the log says "orb safety: the +Nt save is dropped"). Idea taken from Afterflow's orb check, written for Synca's engine
+- New: Orb safety (setting "Orb safety", on). A click that lands while you are touching an orb is never moved. And a click that was held back to save you is dropped again when the delay would make it use a different orb than your own click, or make it miss the orb it hits now (the log says "orb safety: the +Nt save is dropped")
 - New: pause safety. Pausing or resuming now clears anything waiting in the buffer (queued clicks, spam state, Path follow), so a click can no longer come out late after you un-pause, and clicks that arrive while the game is paused are never touched
 - If the game cannot create the hidden prediction players (low memory, mostly on phones), the buffer is switched off for that level instead of crashing
 - Compared with Afterflow 2.2.7: its predictor, ghost and search functions are an older version of the same code Synca started from (same ghost state copy, same orb and wave scoring), and Synca's engine is ahead of it (robust saves, level memory, centred saves, wave planner, path follow). Nothing else was taken over; its per-tick memory checks would cost more speed than they are worth

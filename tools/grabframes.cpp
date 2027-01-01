@@ -77,6 +77,7 @@ int wmain(int argc, wchar_t** argv) {
         BYTE* data = nullptr;
         DWORD size = 0;
         if (FAILED(buffer->Lock(&data, nullptr, &size))) continue;
+        if (size > w * h * 4) stride = static_cast<LONG>(((w + 15) & ~15u) * 4);   // (the decoder pads the rows of odd sizes to 16 pixels)
         for (UINT y = 0; y < h; ++y) {
             BYTE const* row = stride > 0 ? data + static_cast<size_t>(y) * stride : data + static_cast<size_t>(h - 1 - y) * static_cast<size_t>(-stride);
             BYTE* dst = pixels.data() + static_cast<size_t>(y) * w * 4;

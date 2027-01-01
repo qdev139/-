@@ -3,14 +3,14 @@
 // by hand: the faint line is the same made-up player without the assist.
 namespace straightview {
     class Flight : public CCNode {
-        CCDrawNode* m_back = nullptr;    // the tunnel (drawn once a change)
-        CCDrawNode* m_front = nullptr;   // the way flown so far
+        view::Light* m_back = nullptr;    // the tunnel (drawn once a change)
+        view::Light* m_front = nullptr;   // the way flown so far
         CCNode* m_ship = nullptr;
         CCLabelBMFont* m_result = nullptr;
         CCLabelBMFont* m_tip = nullptr;
         straight::Rehearsal m_run;
         float m_w = 0.f, m_h = 0.f, m_t = 0.f, m_ask = -1.f;
-        int m_drawn = -1, m_last = -1;
+        int m_last = -1;
         bool m_auto = false;
         static constexpr float FLY = 2.8f, REST = 4.5f, VIEW = 150.f;   // seconds, seconds, units shown from the floor to the ceiling
 
@@ -41,51 +41,76 @@ namespace straightview {
         }
 
         void drawBack() {
-            m_back->clear();
+            auto& m = m_back->mesh;
+            m.v.clear();
             auto const& r = m_run;
             int n = static_cast<int>(r.room.size());
             if (n < 8) return;
-            ccColor4F none { 0.f, 0.f, 0.f, 0.f };
-            auto pink = view::good();
-            // (full colours, each piece a little over the next one: half clear pieces show their seams as stripes)
-            ccColor3B dark { 14, 5, 16 }, wall = view::mix(dark, pink, 0.24f), soft = view::mix(dark, view::early(), 0.42f);
-            m_back->drawRect(CCPoint(left(), low()), CCPoint(right(), high()), view::tone(wall, 1.f), 0.f, none);
-            auto quad = [&](CCPoint a, CCPoint b, CCPoint c, CCPoint d, ccColor3B color) {
-                CCPoint v[4] = { a, b, c, d };
-                m_back->drawPolygon(v, 4, view::tone(color, 1.f), 0.f, none);
-            };            constexpr int STEP = 4;
-            constexpr float OVER = 0.6f;
-            float half = r.body * 0.5f, drift = static_cast<float>(studio.sfDrift) * 0.5f;
-            for (int t = 0; t + 1 < n; t += STEP) {
-                int u = std::min(n - 1, t + STEP);
-                auto [lo, hi] = r.room[static_cast<size_t>(t)];
-                float floorY = std::max(low(), at(0.f, lo - half).y), roofY = std::min(high(), at(0.f, hi + half).y);
-                float x1 = at(static_cast<float>(t), 0.f).x, x2 = at(static_cast<float>(u), 0.f).x;
-                x2 = std::min(right(), x2 + OVER);
-                quad(CCPoint(x1, floorY), CCPoint(x2, floorY), CCPoint(x2, roofY), CCPoint(x1, roofY), dark);
-                m_back->drawRect(CCPoint(x1, floorY - 1.4f), CCPoint(x2, floorY), view::tone(pink, 0.85f), 0.f, none);
-                m_back->drawRect(CCPoint(x1, roofY), CCPoint(x2, roofY + 1.4f), view::tone(pink, 0.85f), 0.f, none);
-                float a = r.line[static_cast<size_t>(t)], b = r.line[static_cast<size_t>(u)];
-                if (std::isnan(a)) continue;
-                if (std::isnan(b)) b = a;
-                // the allowed drift, then the line itself (dashes)
-                float d = std::max(0.8f, drift * scale());
-                CCPoint p = at(static_cast<float>(t), a), q = at(static_cast<float>(u), b);
-                float end = std::min(right(), q.x + OVER);
-                quad(CCPoint(p.x, p.y - d), CCPoint(end, q.y - d), CCPoint(end, q.y + d), CCPoint(p.x, p.y + d), soft);
+            using namespace view;
+            auto pink = good(), blue = early();
+            auto box = [&](float y0, float y1, ccColor4B a, ccColor4B b) { quad4(m, CCPoint(left(), y0), a, CCPoint(right(), y0), a, CCPoint(right(), y1), b, CCPoint(left(), y1), b); };
+            float mid = (low() + high()) * 0.5f;
+            box(low(), mid, col(NIGHT, 0.92f), col(view::mix(NIGHT, blue, 0.16f), 0.92f));
+            box(mid, high(), col(view::mix(NIGHT, blue, 0.16f), 0.92f), col(NIGHT, 0.92f));
+            constexpr int STEP = 2, SOFT = 5;
+            float half = r.body * 0.5f;
+            // the walls, without the steps of the single ticks
+            std::vector<CCPoint> floor, roof;
+            for (int t = 0;; t = std::min(n - 1, t + STEP)) {
+                float lo = 0.f, hi = 0.f;
+                int count = 0;
+                for (int j = std::max(0, t - SOFT); j <= std::min(n - 1, t + SOFT); ++j, ++count) {
+                    lo += std::max(low(), at(0.f, r.room[static_cast<size_t>(j)].first - half).y);
+                    hi += std::min(high(), at(0.f, r.room[static_cast<size_t>(j)].second + half).y);
+                }
+                float x = at(static_cast<float>(t), 0.f).x;
+                floor.push_back(CCPoint(x, lo / static_cast<float>(count)));
+                roof.push_back(CCPoint(x, hi / static_cast<float>(count)));
+                if (t == n - 1) break;
             }
-            for (int t = 0; t + STEP < n; t += STEP) {   // the line itself (dashes, over the band)
-                float a = r.line[static_cast<size_t>(t)], b = r.line[static_cast<size_t>(t + STEP)];
-                if (!std::isnan(a) && !std::isnan(b) && (t / STEP) % 3 != 2) m_back->drawSegment(at(static_cast<float>(t), a), at(static_cast<float>(t + STEP), b), 0.8f, view::tone({ 255, 255, 255 }, 0.6f));
-            }            for (int t = 0; t + 3 < n; t += 3) m_back->drawSegment(at(static_cast<float>(t), r.alone[static_cast<size_t>(t)]), at(static_cast<float>(t + 3), r.alone[static_cast<size_t>(t + 3)]), 0.8f, view::tone(view::late(), 0.6f));
+            for (int side = 0; side < 2; ++side) {
+                auto const& w = side ? roof : floor;
+                float out = side ? high() : low();
+                auto deep = col(view::mix(NIGHT, pink, 0.10f), 1.f), lit = col(view::mix(NIGHT, pink, 0.46f), 1.f);
+                for (size_t i = 0; i + 1 < w.size(); ++i) quad4(m, CCPoint(w[i].x, out), deep, CCPoint(w[i + 1].x, out), deep, w[i + 1], lit, w[i], lit);
+                path(m, w, 1.f, [&](float) { return col(pink, 0.42f, 1.f); }, 15.f);
+                path(m, w, 1.f, [&](float) { return col(view::mix(pink, WHITE, 0.45f), 1.f); });
+            }
+            // the allowed drift, then the line itself (dashes)
+            std::vector<CCPoint> line;
+            auto flush = [&] {
+                float d = std::max(1.2f, static_cast<float>(studio.sfDrift) * 0.5f * scale());
+                path(m, line, d, [&](float) { return col(blue, 0.26f); }, 3.f);
+                path(m, line, d, [&](float) { return col(blue, 0.28f, 1.f); }, d * 2.f + 12.f);
+                for (size_t i = 0; i + 5 < line.size(); i += 8) path(m, { line[i], line[i + 2], line[i + 5] }, 0.7f, [&](float) { return col(WHITE, 0.85f); });
+                line.clear();
+            };
+            for (int t = 0; t < n; t += STEP) {
+                float y = r.line[static_cast<size_t>(t)];
+                if (std::isnan(y)) flush();
+                else line.push_back(at(static_cast<float>(t), y));
+            }
+            flush();
+            path(m, way(r.alone, static_cast<float>(n - 1)), 0.8f, [&](float) { return col(view::late(), 0.62f); });
+        }
+
+        // a flight as points, up to this tick
+        std::vector<CCPoint> way(std::vector<float> const& y, float upTo) const {
+            std::vector<CCPoint> p;
+            int last = static_cast<int>(upTo);
+            for (int t = 0; t <= last; t += 2) p.push_back(at(static_cast<float>(t), y[static_cast<size_t>(t)]));
+            if (last >= 1 && last + 1 < static_cast<int>(y.size())) {
+                float u = upTo - static_cast<float>(last);
+                p.push_back(at(upTo, y[static_cast<size_t>(last)] * (1.f - u) + y[static_cast<size_t>(last + 1)] * u));
+            }
+            return p;
         }
 
         void legend() {
-            struct Part { char const* text; ccColor3B color; };
-            Part parts[] = { { "The line", { 255, 255, 255 } }, { "Allowed drift", view::early() }, { "Your way with the assist", view::good() }, { "Without the assist", view::late() } };
+            ccColor3B colors[] = { view::WHITE, view::early(), view::good(), view::late() };
             float x = left(), room = (right() - left()) / 4.f;
-            for (auto const& p : parts) {
-                m_back->drawDot(CCPoint(x + 5.f, 68.f), 3.6f, view::tone(p.color, 0.95f));
+            for (auto const& c : colors) {
+                view::gem(m_back->mesh, CCPoint(x + 5.f, 68.f), 4.6f, c);
                 x += room;
             }
         }
@@ -95,8 +120,6 @@ namespace straightview {
             drawBack();
             legend();
             m_t = 0.f;
-            m_drawn = -1;
-            m_front->clear();
             bool on = m_auto ? studio.shipGuard : studio.sfOn;
             std::string text = fmt::format("{}: {:.1f}   {}: {:.1f}", synca::trText("Off the line with it"), m_run.offWith, synca::trText("without"), m_run.offAlone);
             if (!m_auto) text += fmt::format("   {}: {}/{}", synca::trText("clicks moved"), m_run.moved, m_run.moved + m_run.kept);
@@ -109,17 +132,34 @@ namespace straightview {
             m_tip->setAnchorPoint({ 0.f, 0.5f });
         }
 
-        void drawFront(int upTo) {
+        // your way so far: light that is brightest at the ship, a stone at every click
+        void drawFront(float upTo) {
+            using namespace view;
             auto const& r = m_run;
-            for (int t = std::max(0, m_drawn); t < upTo; ++t) {
-                m_front->drawSegment(at(static_cast<float>(t), r.with[static_cast<size_t>(t)]), at(static_cast<float>(t + 1), r.with[static_cast<size_t>(t + 1)]), 1.3f, view::tone(view::good(), 0.95f));
-                for (auto const& dot : r.dots) {
-                    if (dot.t != t || std::isnan(r.line[static_cast<size_t>(t)])) continue;
-                    // pink = the assist moved (or made) this click, white = it went at once
-                    m_front->drawDot(at(static_cast<float>(t), r.with[static_cast<size_t>(t)]), dot.down ? 3.4f : 2.4f, view::tone(dot.assist ? view::good() : ccColor3B { 255, 255, 255 }, 1.f));
-                }
+            auto& m = m_front->mesh;
+            m.v.clear();
+            auto flown = way(r.with, upTo);
+            auto pink = good();
+            float now = std::min(1.f, m_t / FLY);
+            path(m, flown, 1.2f, [&](float t) { return col(pink, 0.22f + 0.38f * t * t * (now < 1.f ? 1.f : 0.4f), 1.f); }, 15.f);
+            path(m, flown, 1.3f, [&](float t) { return col(view::mix(pink, WHITE, now < 1.f ? 0.15f + 0.6f * std::pow(t, 8.f) : 0.2f), 1.f); });
+            for (auto const& dot : r.dots) {
+                if (static_cast<float>(dot.t) > upTo || std::isnan(r.line[static_cast<size_t>(dot.t)])) continue;
+                // pink = the assist moved (or made) this click, white = it went at once
+                float fresh = still() ? 0.f : std::max(0.f, 1.f - (upTo - static_cast<float>(dot.t)) / 26.f);
+                auto p = at(static_cast<float>(dot.t), r.with[static_cast<size_t>(dot.t)]);
+                auto c = dot.assist ? pink : WHITE;
+                if (fresh > 0.f) hexPart(m, p, 4.f + 13.f * (1.f - fresh), 0.7f, 0.f, 1.f, [&](float) { return col(c, fresh); });
+                gem(m, p, (dot.down ? 4.4f : 3.f) + 2.f * fresh, c);
             }
-            m_drawn = std::max(m_drawn, upTo);
+            if (now >= 1.f || flown.empty() || still()) return;
+            // the ship's fire
+            auto tail = flown.back() + CCPoint(-14.f, 0.f);
+            m.light(tail, 26.f, col(pink, 0.5f, 1.f));
+            for (int i = 0; i < 7; ++i) {
+                float u = std::fmod(m_t * 2.2f + static_cast<float>(i) * 0.37f, 1.f);
+                m.spark(tail + CCPoint(-34.f * u, 7.f * std::sin(static_cast<float>(i) * 2.3f + m_t * 9.f) * u), 6.f * (1.f - u), m_t * 5.f, col(view::mix(pink, WHITE, 0.6f), 1.f - u, 0.4f));
+            }
         }
 
     public:
@@ -128,9 +168,9 @@ namespace straightview {
             f->m_w = w;
             f->m_h = h;
             f->m_auto = studio.shipGuard && !studio.sfOn;
-            f->m_back = CCDrawNode::create();
+            f->m_back = view::Light::create();
             f->addChild(f->m_back, 1);
-            f->m_front = CCDrawNode::create();
+            f->m_front = view::Light::create();
             f->addChild(f->m_front, 2);
             auto text = [&](float y, ccColor3B color) {
                 auto* l = CCLabelBMFont::create(" ", synca::fontBody());
@@ -180,20 +220,16 @@ namespace straightview {
             int n = static_cast<int>(m_run.with.size());
             if (n < 8) return;
             if (view::still()) {   // (no animations: the finished flight, the ship at its end)
-                if (m_drawn < n - 1) drawFront(n - 1);
+                drawFront(static_cast<float>(n - 1));
                 m_ship->setVisible(true);
                 m_ship->setPosition(at(static_cast<float>(n) * 0.94f, m_run.with[static_cast<size_t>(n * 94 / 100)]));
                 return;
             }
             m_t += dt;
-            if (m_t > FLY + REST) {
-                m_t = 0.f;
-                m_drawn = -1;
-                m_front->clear();
-            }
+            if (m_t > FLY + REST) m_t = 0.f;
             float place = m_t / FLY * static_cast<float>(n - 1);
             int now = std::clamp(static_cast<int>(place), 0, n - 1);
-            if (now > m_drawn) drawFront(std::min(now, n - 1));
+            drawFront(std::min(place, static_cast<float>(n - 1)));
             bool flies = m_t <= FLY;
             m_ship->setVisible(flies);
             if (!flies) return;

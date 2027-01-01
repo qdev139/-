@@ -290,10 +290,11 @@ struct StudioTheme {
     int live = -1;   // the hexagon redesign: the moving 3D background (synca::live::Scene, sora_scene.hpp), -1 = none
     char const* video = nullptr;   // v1.0.9: a silent looping video of the mod's resources (Windows; `backdrop` elsewhere)
     char const* song = nullptr;    // the theme's own music in the menu, instead of the two menu tracks
+    float clip = 0.f;              // `video` belongs to `song`: both start again after this many seconds, and the picture keeps in step
 };
 
 // v1.64.0: the plain recolours (OCEAN, EMERALD, SUNSET ...) are gone; every theme is a painted scene with its own moving layer. Saved by id.
-constexpr int THEME_COUNT = 44;
+constexpr int THEME_COUNT = 45;
 constexpr int THEME_LOCAL = 27;   // v1.67.0: one of YOUR THEMES (the themes folder): which one is saved as theme-local-id
 constexpr int THEME_PICTURE = 25;   // MY PICTURE: the user's own image
 constexpr StudioTheme STUDIO_THEMES[THEME_COUNT] = {
@@ -345,6 +346,8 @@ constexpr StudioTheme STUDIO_THEMES[THEME_COUNT] = {
     { "DEMON SHOT", 22.f, 1.12f, 1.f, 0.f, "synca-demon-bg.jpg", -1, 0, 0.30f, "Red club lights, print and noise.", "demon-shot", -1, "synca-demon-loop.mp4", "synca-song-demon.mp3" },
     { "AFTERFLOW", -62.f, 0.82f, 1.f, 0.f, nullptr, 11, 0, 0.06f, "Near black, slow violet ribbons.", "afterflow", 14, nullptr, "synca-song-afterflow.mp3" },
     { "NIGHT STAR", -48.f, 0.28f, 1.f, 0.f, nullptr, 18, 0, 0.12f, "A heavy metal star before a cold light.", "night-star", 15, nullptr, "synca-song-nightstar.mp3" },
+    // v1.0.40: after a video of the owner
+    { "ALYA", 14.f, 0.86f, 1.f, 0.f, "synca-alya-bg.jpg", -1, 1, 0.52f, "Lollipops, little hearts and a big chu.", "alya", -1, "synca-alya.mp4", "synca-song-alya.mp3", 89.6f },
 };
 
 inline int themeIndexById(std::string const& id) {
@@ -462,7 +465,7 @@ inline void studioReadSettings() {
     studio.sfDead = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-dead", 1)), 0, 6);
     studio.sfCps = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-cps", 13)), 6, 20);
     studio.sfHeight = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-height", 0)), -60, 60);
-    studio.sfLook = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-look", 100)), 24, 120);
+    studio.sfLook = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-look", 100)), 48, 120);
     studio.sfDrift = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-drift", 1)), 0, 12);
     studio.sfRoom = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-sf-room", 120)), 40, 300);
     studio.clickBias = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("studio-click-bias", 0)), -8, 8);

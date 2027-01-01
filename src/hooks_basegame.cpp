@@ -427,7 +427,9 @@ class $modify(BufBaseGameLayer, GJBaseGameLayer) {
                 }
             }
         }
-        if (buf.predictMovers && !movers.empty()) {
+        // (the game calls this once for every section around the icon, a dozen times a tick: the moving objects belong to the first call only)
+        if (buf.predictMovers && !movers.empty() && (moversDue || !moversOnce || nextOff)) {
+            moversDue = false;
 
             float ghostX = player->getPosition().x;
             for (auto const& mover : movers) {

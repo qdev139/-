@@ -11,6 +11,7 @@ float shipMid(Scene const& s, float x) {
     float step = stepOf(static_cast<int>(s.get("speed", 0)));
     float t = (x - g_corr.from) / step, amp = s.get("amp", 20.f), every = s.get("every", 90.f);
     int shape = static_cast<int>(s.get("shape", 0));
+    if (shape == 6) return s.get("my", 135.f);   // (a real level, raw=FILE: from sx, sy with the speed sv to end; down / mini / speed as they are there)
     if (t <= 0.f) return 150.f;
     if (shape == 1) {   // up, level, down, level
         float ramp = std::max(1.f, amp / step * 3.f), u = std::fmod(t, 2.f * every);
@@ -34,13 +35,19 @@ float shipMid(Scene const& s, float x) {
 
 std::string shipObjects(Scene const& s) {
     int speed = static_cast<int>(s.get("speed", 0)), shape = static_cast<int>(s.get("shape", 0));
+    bool real = shape == 6;
     float step = stepOf(speed);
     g_corr = { 60.f + step * 50.f, 60.f + step * (50.f + s.get("len", 480.f)) };
     float half = s.get("gap", 46.f) * 0.5f, by = shape == 3 ? 60.f : shape == 4 ? 30.f : 10.f;
-    std::string o = fmt::format("1,31,2,60,3,{:.2f},kA2,1,kA3,{},kA8,0,kA4,{},kA9,1,kA10,0,kA22,0,kA23,0,kA24,0,kA27,1,kA40,1,kA41,1,kA42,1,kA28,0,kA29,0,kA31,1,"
-        "kA32,1,kA36,0,kA43,0,kA44,0,kA45,1,kA33,1,kA34,1,kA35,0,kA37,1,kA38,1,kA39,1,kA19,0,kA26,0,kA20,0,kA21,0,kA11,0;",
-        150.f + s.get("off", 0), s.get("mini", 0) > 0.f ? 1 : 0, speed);
+    std::string o = fmt::format("1,31,2,{:.2f},3,{:.2f},kA2,1,kA3,{},kA8,0,kA4,{},kA9,1,kA10,0,kA22,0,kA23,0,kA24,0,kA27,1,kA40,1,kA41,1,kA42,1,kA28,0,kA29,0,kA31,1,"
+        "kA32,1,kA36,0,kA43,0,kA44,0,kA45,1,kA33,1,kA34,1,kA35,0,kA37,1,kA38,1,kA39,1,kA19,0,kA26,0,kA20,0,kA21,0,kA11,{};",
+        real ? s.get("sx", 60) : 60.f, real ? s.get("sy", 135) : 150.f + s.get("off", 0), s.get("mini", 0) > 0.f ? 1 : 0, speed, s.get("down", 0) > 0.f ? 1 : 0);
     g_pieces.clear();
+    if (real) {
+        g_corr = { s.get("sx", 60), s.get("end", 1000) };
+        g_end = g_corr.to;
+        return o;
+    }
     if (shape == 5) {
         std::mt19937 dice(static_cast<unsigned>(s.get("seed", 1)) * 7919u);
         auto pick = [&](int a, int b) { return a + static_cast<int>(dice() % static_cast<unsigned>(b - a + 1)); };
@@ -67,6 +74,8 @@ std::string shipObjects(Scene const& s) {
     else for (float x = g_corr.from; x < g_corr.to; x += by) {
         float wall = shape == 4 ? 15.f : 6.f, x2 = shape == 3 ? x + 30.f : x;
         int id = shape == 4 ? 1 : 8;
+        // (shape 7: a wide room, walled on both sides, before the gap)
+        if (shape == 7 && (x - g_corr.from) / step < s.get("every", 90.f)) wall += s.get("amp", 20.f);
         o += fmt::format("1,{},2,{:.2f},3,{:.2f};", id, x, shipMid(s, x) - half - wall);
         o += fmt::format("1,{},2,{:.2f},3,{:.2f},6,180;", id, x2, shipMid(s, x2) + half + wall);
     }
@@ -80,6 +89,7 @@ struct ShipRes {
     std::string row;
 };
 ShipRes g_ship[5];
+bool g_still = false;   // the run never moved (a real level starts a moment after it opens): flown again
 
 // way 0 automatic old, 1 automatic NEW, 2 own clicks without the buffer, 3 own clicks old, 4 own clicks NEW
 void shipRun(PlayLayer* l, Scene const& s, int way, int seed) {
@@ -112,12 +122,15 @@ void shipRun(PlayLayer* l, Scene const& s, int way, int seed) {
     synca::straight::waitMost = static_cast<int>(s.get("wmost", 12));
     synca::straight::lateGuess = static_cast<int>(s.get("guess", 2));
     synca::straight::planLook = static_cast<int>(s.get("plook", 72));
+    synca::straight::bothWalls = s.get("walls", 1) > 0.f;
     synca::straight::bridge = static_cast<int>(s.get("bridge", 30));
     synca::straight::oneSide = static_cast<int>(s.get("side", 1));
     synca::studio.shipGuard = automatic;
     synca::studio.sfOn = !automatic;
     synca::buf.autoNormalRuns = true;
-    synca::nextOff = way == 0 || way == 3;
+    synca::nextOff = (way == 0 || way == 3) && s.get("shape", 0) != 6.f;
+    synca::shapes::pastPortals = !(way == 0 || way == 3);   // (old = the look ends at the first portal)
+    if (s.get("shape", 0) == 6.f) icon(l)->m_yVelocity = s.get("sv", 0) + roll(s.get("svary", 0));
     synca::buf.enabled = way != 2;
     g_ticks = 0;
     g_out.clear();
@@ -127,11 +140,17 @@ void shipRun(PlayLayer* l, Scene const& s, int way, int seed) {
     int nextDown = 4, nextUp = -1;
     bool trace = s.get("trace", -1) == static_cast<float>(way) && seed == 0;
     bool alive = false;
+    g_still = false;
+    float from = icon(l)->getPositionX();
     double off = 0, n = 0, worst = 0;
     for (int guard = 0; guard < 4000; ++guard) {
         auto* p = icon(l);
         if (p->m_isDead) break;
         float x = p->getPositionX(), y = p->getPositionY() - 90.f;
+        if (guard == 60 && x - from < 5.f) {
+            g_still = true;
+            break;
+        }
         if (x >= g_end) {
             alive = true;
             break;
@@ -153,6 +172,7 @@ void shipRun(PlayLayer* l, Scene const& s, int way, int seed) {
         else {
             if (g_ticks >= nextDown && nextUp < 0) {
                 auto [o, v] = seen.front();
+                if (p->m_isUpsideDown) o = -o, v = -v;   // (you know the gravity portals)
                 float hold = period * std::clamp(0.45f - (o * 0.005f + v * 0.12f) * skill, 0.12f, 0.88f) + roll(jit);
                 send(l, true, 0.f);
                 nextUp = g_ticks + std::max(2, static_cast<int>(std::lround(hold)));
@@ -170,7 +190,7 @@ void shipRun(PlayLayer* l, Scene const& s, int way, int seed) {
         r.ticks += 1;
         if (g_ticks > 5) r.top = std::max(r.top, ms);
     }
-    if (!alive && s.get("where", 0) > 0.f && seed < 3) {
+    if (!alive && !g_still && s.get("where", 0) > 0.f && seed < 3) {
         auto* p = icon(l);
         float x = p->getPositionX(), y = p->getPositionY() - 90.f, m = shipMid(s, x);
         note("{} | way {} seed {} dies t{} x {:.0f} ({:.0f}t into it), {:.1f} off, going {:.1f}, middle in 20t {:+.1f}, dead {}, edges {}", s.name, way, seed, g_ticks, x, (x - g_corr.from) / stepOf(static_cast<int>(s.get("speed", 0))),
@@ -196,11 +216,12 @@ void shipRun(PlayLayer* l, Scene const& s, int way, int seed) {
     r.off += off;
     r.n += n;
     r.worst = std::max(r.worst, worst);
-    ++r.runs;
+    if (!g_still) ++r.runs;
     r.alive += alive;
-    r.row += alive ? (char)83 : (char)120;
+    if (!g_still) r.row += alive ? (char)83 : (char)120;
     synca::buf.enabled = false;
     synca::nextOff = false;
+    synca::shapes::pastPortals = true;
     synca::studio.shipGuard = guard0;
     synca::studio.sfOn = sf0;
     synca::studio.sfRoom = was.sfRoom, synca::studio.sfStrength = was.sfStrength, synca::studio.sfDead = was.sfDead;
@@ -222,7 +243,11 @@ bool shipStep(PlayLayer* l, Scene const& s) {
     int ways = static_cast<int>(s.get("ways", 11111));   // (10101 = only 0, 2 and 4)
     for (int k = 0; k < g_series; ++k) ways /= 10;
     if (ways % 10 && g_run < (g_series < 2 ? 1 : runs)) {   // (the automatic ones have no dice: one run says it all)
-        shipRun(l, s, g_series, g_run++);
+        shipRun(l, s, g_series, g_run);
+        static int tries = 0;
+        if (g_still && ++tries < 300) return false;
+        tries = 0;
+        ++g_run;
         return false;
     }
     g_run = 0;

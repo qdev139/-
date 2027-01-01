@@ -148,6 +148,31 @@ namespace synca {
                 : fmt::format("safe as you made it ({}t looked at)", c.horizon));
         }
 
+        // Let go as made, the jump ends in a crash right away: is it a little too low for what is in front of you (the sawblade in Thinking Space II)?
+        // Then the button stays down until it clears that. "keep" = the wait it would have anyway, "ret" = how long it lives after that
+        Go higher(Click& c, int keep, int ret, int base) {
+            if (!robotHigher || ret >= c.horizon || ret >= st(40)) return Go::Next;
+            double const budget = buf.budgetMs;
+            buf.budgetMs = std::max(budget, clickMs() + 3.0);   // (a time of its own: the looks before this one may have used it all)
+            buf.simAborted = false;
+            auto lives = [&](int k) {
+                SimEnd to;
+                int r = simulateOrbs(c.layer, c.p1, c.p2, c.dual, k, false, c.horizon, -1, c.horizon, &to);
+                return to == SimEnd::StopSearch || buf.simAborted ? -1 : r >= c.horizon ? c.horizon + k : k + r;
+            };
+            int found = 0;
+            int const most = std::min(c.most, keep + st(12));
+            for (int k = keep + 1; k <= most && found == 0 && !clickOverTime() && !buf.simAborted; ++k) {
+                int at = lives(k);
+                if (at >= std::max(keep + ret, base) + st(24)) found = k + st(2) <= most && lives(k + st(2)) >= at - st(2) ? k + st(2) : k;   // (not on the very edge)
+            }
+            buf.budgetMs = budget;
+            buf.simAborted = false;
+            if (found == 0) return Go::Next;
+            noteSave(c.layer, found);
+            say("robot release: +{}t, the jump clears what is in front of you (as you made it: a crash in {}t)", found, keep + ret);
+            return save(c, Who::Robot, found, "a little higher, so you clear what is in front of you");
+        }
         // ROBOT: a press that was held back has to keep your hold, or the jump gets lower than you made it (that is how it ended in the saws). The
         // release waits as long as its press did, unless that dies: then the search looks for a better moment.
         Go keepHold(Click& c, int base) {
@@ -161,7 +186,7 @@ namespace synca {
                     return save(c, Who::Robot, lift, "a little higher, so you reach the orb on the way");
                 }
             }
-            if (buf.releaseShift <= 0) return Go::Next;
+            if (buf.releaseShift <= 0) return higher(c, 0, base, base);
             int keep = buf.releaseShift;
             buf.releaseShift = 0;
             SimEnd e;
@@ -170,6 +195,7 @@ namespace synca {
             if (buf.explain) say("robot release: +{}t like its press lives {}t, right now {}t", keep, ret, base);
             // (both counted from now: living 57t after a wait of 8t is the same crash as living 65t without it, and then your hold decides)
             if (!(ret >= c.horizon || (base < c.horizon && keep + ret >= base - st(2)) || buf.simAborted)) return Go::Next;
+            if (Go go = higher(c, keep, ret, base); go != Go::Next) return go;
             return save(c, Who::Robot, keep, "as late as its press was: your hold stays as long as you made it");
         }
 

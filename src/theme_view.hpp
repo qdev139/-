@@ -52,7 +52,6 @@ namespace synca::theme {
     // a page just built: its rows rise and fade in one after another from the top (nothing when animations are off)
     void cascadeIn(cocos2d::CCNode* page, float visibleHeight, float maxDelay = 0.32f);
     // a ring of light from every click inside the menu (it never takes the click)
-    cocos2d::CCNode* makeRippleLayer();
 
     // MORPH (v1.64.1): the button you pressed grows into the panel it opens. notePress() remembers the button (its place on screen);
     // morphInto() then flies a plate from it to the panel's place and the panel appears out of it (false = no press noted / animations off:

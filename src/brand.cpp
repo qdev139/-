@@ -71,7 +71,7 @@ namespace {
         std::vector<Corner> m_v;
         std::vector<CCPoint> m_from;     // the dots' places before they flew together
         float m_w = 0.f, m_h = 0.f, m_t = 0.f, m_wait = 0.f;
-        bool m_fly = false;
+        bool m_fly = false, m_light = false;
 
         void quad(float x0, float y0, float x1, float y1, float u0, float u1) {
             Corner a { x0, y0, u0, 1.f, {} }, b { x1, y0, u1, 1.f, {} }, c { x1, y1, u1, 0.f, {} }, d { x0, y1, u0, 0.f, {} };
@@ -92,15 +92,16 @@ namespace {
         }
 
     public:
-        static Glyphs* cat(float height, bool intro) {
+        static Glyphs* cat(float height, bool intro, bool light = false) {
             auto* g = new Glyphs();
             float k = height / CAT_H;
-            if (!g->setup("synca-dot-solid.png"_spr, CAT_W * k, height)) {
+            if (!g->setup(light ? "synca-dot-glow.png"_spr : "synca-dot-solid.png"_spr, CAT_W * k, height)) {
                 delete g;
                 return nullptr;
             }
             g->autorelease();
             float r = height < 80.f ? 2.75f : 1.95f;   // (a small cat needs thicker dots)
+            if ((g->m_light = light)) r = 58.f;
             for (auto const& d : CAT) g->quad((d[0] - r) * k, (d[1] - r) * k, (d[0] + r) * k, (d[1] + r) * k, 0.f, 1.f);
             if (intro) {
                 g->m_fly = true;
@@ -162,8 +163,8 @@ namespace {
                     p.y += m_from[i / 6].y * away;
                     a *= k;
                 }
-                for (int j = 0; j < 3; ++j) p.c[j] = static_cast<GLubyte>(rgb[j] * a);
-                p.c[3] = static_cast<GLubyte>(255.f * a);
+                for (int j = 0; j < 3; ++j) p.c[j] = static_cast<GLubyte>(rgb[j] * a * (m_light ? 0.13f : 1.f));   // (many dots lie over each other)
+                p.c[3] = m_light ? 0 : static_cast<GLubyte>(255.f * a);   // (light is added)
             }
             getShaderProgram()->use();
             getShaderProgram()->setUniformsForBuiltins();
@@ -188,6 +189,7 @@ ccColor3B tone(float u) {
 }
 
 CCNode* cat(float height) { return Glyphs::cat(height, false); }
+CCNode* catGlow(float height) { return Glyphs::cat(height, false, true); }
 CCNode* word(float width) { return Glyphs::word(width); }
 
 CCNode* lockup(float width, bool intro) {

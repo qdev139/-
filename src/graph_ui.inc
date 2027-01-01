@@ -1,52 +1,46 @@
 void BufferMenu::buildGraphPage() {
-    constexpr float CARD_X = CONFIG_PANEL_X;
-    constexpr float CARD_W = SETTINGS_W - 8.f;
-    constexpr float PAD_L = 890.f;
-    auto pagePoint = [&](float x, float y) {
-        return CCPoint{ x - CONFIG_PANEL_X + SETTINGS_W / 2.f, pageHeightFor(m_tab) - y };
-    };
-    auto addLabel = [&](char const* text, float x, float y, float width, bool caption, float scale = 0.5f) {
-        auto* label = synca::trLabel(text, caption ? synca::fontDisplay() : synca::fontBody());
-        label->setAnchorPoint({ 0.f, 0.5f });
-        label->limitLabelWidth(width, caption ? 0.48f : scale, 0.28f);
-        label->setColor(caption ? ccColor3B{ 255, 157, 220 } : ccColor3B{ 215, 234, 243 });
-        label->setPosition(pagePoint(x, y));
-        m_customPage->addChild(label, 1);
-        if (caption) markCard(label, synca::uiart::IC_GRAPH);
-        return label;
-    };
-    auto addCard = [&](float y, float height) {
-        auto* card = rowPlate(CARD_W, height);
-        card->setPosition(pagePoint(CARD_X, y + height / 2.f));
-        m_customPage->addChild(card, -1);
-    };
-
-    float y = 150.f;
-    addLabel("RHYTHM THE ASSIST LEARNED", 888.f, y, 250.f, true);
-    y += 14.f;
-    addCard(y, 160.f);
-    m_graphNode = CCDrawNode::create();
-    m_graphNode->setPosition(pagePoint(PAD_L + 2.f, y + 128.f));
-    m_customPage->addChild(m_graphNode, 2);
-    addLabel("DOWN", PAD_L + 4.f, y + 142.f, 60.f, false, 0.95f);
-    addLabel("UP", PAD_L + 148.f, y + 142.f, 60.f, false, 0.95f);
-    y += 174.f;
-    m_graphInfo = addLabel("", PAD_L, y, 262.f, false, 0.95f);
-    y += 22.f;
-    m_graphForecast = addLabel("", PAD_L, y, 262.f, false, 0.95f);
-    y += 40.f;
-
+    ClipMenu* menu = nullptr;
+    {
+        constexpr float W = 744.f, H = 316.f;
+        auto* card = wideCard(0, 2, H, synca::trText("RHYTHM THE ASSIST LEARNED"), synca::uiart::IC_GRAPH, menu);
+        auto* chart = view::Rhythm::create(W - 60.f, H - 148.f);
+        chart->setPosition({ 30.f, 94.f });
+        card->addChild(chart, 3);
+        for (int s = 0; s < 2; ++s) {
+            auto* l = shellLabel(synca::trText(s ? "UP" : "DOWN"), synca::fontDisplay(), { 255, 255, 255 }, 120.f, 22.f, 0.56f, 0.3f, false);
+            l->setColor(s ? view::good() : view::earlyText());
+            l->setPosition({ 30.f + chart->half() * 0.5f + (s ? chart->half() + 40.f : 0.f), 64.f });
+            card->addChild(l, 4);
+        }
+        m_graphInfo = shellLabel(" ", synca::fontTitle(), { 255, 255, 255 }, W - 100.f, 34.f, 0.8f, 0.3f, false);
+        m_graphForecast = shellLabel(" ", synca::fontBody(), { 238, 206, 240 }, W - 60.f, 22.f, 1.4f, 0.5f, false);
+        m_graphForecast->setPosition({ W / 2.f, 28.f });
+        card->addChild(m_graphInfo, 5);
+        card->addChild(m_graphForecast, 4);
+    }
     // what the picture says, beside it
-    markAt(y, "HOW TO READ IT", synca::uiart::IC_SPARK);
-    y += 26.f;
-    static constexpr char const* LINES[3] = {
-        "The bars are the gaps between your last clicks: how long you held (DOWN) and how long you let go (UP), in ticks.",
-        "The yellow line is your usual click. Bars close to it mean a steady rhythm.",
-        "Click late or early all the time? The manual calibration on the Advanced page measures it for you.",
-    };
-    for (auto const* text : LINES) {
-        pageNote(text, pagePoint(PAD_L, y));
-        y += 44.f;
+    {
+        constexpr float W = 364.f, H = 316.f;
+        auto* card = wideCard(2, 1, H, synca::trText("HOW TO READ IT"), synca::uiart::IC_SPARK, menu);
+        static constexpr char const* LINES[3] = {
+            "The bars are the gaps between your last clicks: how long you held (DOWN) and how long you let go (UP), in ticks.",
+            "The yellow line is your usual click. Bars close to it mean a steady rhythm.",
+            "Click late or early all the time? The manual calibration on the Advanced page measures it for you.",
+        };
+        ccColor3B const colors[3] = { view::early(), view::late(), view::good() };
+        for (int i = 0; i < 3; ++i) {
+            float y = H - 88.f - 86.f * static_cast<float>(i);
+            if (auto* stone = live::hexGem(24.f, view::mix(colors[i], { 255, 255, 255 }, 0.15f), view::mix(colors[i], { 16, 6, 26 }, 0.45f))) {
+                stone->setPosition({ 34.f, y });
+                card->addChild(stone, 3);
+            }
+            auto* text = synca::trLabel(LINES[i], synca::fontBody());
+            synca::wrapLabel(text, W - 86.f, 1.2f);
+            text->setAnchorPoint({ 0.f, 0.5f });
+            text->setColor({ 238, 206, 240 });
+            text->setPosition({ 60.f, y });
+            card->addChild(text, 3);
+        }
     }
     drawRhythmGraph();
 }
@@ -98,43 +92,18 @@ void BufferMenu::onCalibApply(CCObject*) {
 }
 
 void BufferMenu::drawRhythmGraph() {
-    if (!m_graphNode || m_tab != 6 || m_view != 2) return;
-    m_graphNode->clear();
-    constexpr float W = 276.f, H = 100.f;
+    if (!m_graphInfo || m_tab != 6 || m_view != 2) return;
     float scale = std::max(0.25f, stepScale());
     auto inTicks = [scale](int steps) { return static_cast<float>(steps) / scale; };
-    float maxTicks = 20.f;
-    for (int i = 0; i < buf.altDownSampleCount; ++i) maxTicks = std::max(maxTicks, inTicks(buf.altDownSamples[i]));
-    for (int i = 0; i < buf.altUpSampleCount; ++i) maxTicks = std::max(maxTicks, inTicks(buf.altUpSamples[i]));
-    maxTicks = std::max(maxTicks, std::max(inTicks(buf.altDownEvery), inTicks(buf.altUpEvery)));
-    ccColor4F none { 0.f, 0.f, 0.f, 0.f };
-    m_graphNode->drawRect({ 0.f, 0.f }, { W, 1.5f }, neonPremul({ 1.f, 1.f, 1.f, 0.30f }), 0.f, none);
-    auto bars = [&](std::array<int, 7> const& samples, int count, int estimate, float x0, ccColor4F color) {
-        for (int i = 0; i < count && i < 7; ++i) {
-            float h = std::max(3.f, inTicks(samples[i]) / maxTicks * (H - 6.f));
-            float x = x0 + i * 17.f;
-            m_graphNode->drawRect({ x, 0.f }, { x + 13.f, h }, neonPremul(color), 0.f, none);
-        }
-        if (count > 0) {
-            float eh = inTicks(estimate) / maxTicks * (H - 6.f);
-            m_graphNode->drawRect({ x0 - 3.f, eh - 1.f }, { x0 + 7 * 17.f, eh + 1.f }, neonPremul({ 1.f, 0.92f, 0.45f, 0.95f }), 0.f, none);
-        }
-    };
-    bars(buf.altDownSamples, buf.altDownSampleCount, buf.altDownEvery, 4.f, { 0.75f, 0.4f, 1.f, 0.95f });
-    bars(buf.altUpSamples, buf.altUpSampleCount, buf.altUpEvery, 148.f, { 1.f, 0.5f, 0.8f, 0.95f });
-    if (m_graphInfo) {
-        m_graphInfo->setString(buf.altDownSampleCount + buf.altUpSampleCount == 0
-            ? "Spam to fill this."
-            : fmt::format("DOWN {:.0f}t  UP {:.0f}t  ({} / {} samples)", inTicks(buf.altDownEvery), inTicks(buf.altUpEvery),
-                  buf.altDownSampleCount, buf.altUpSampleCount).c_str());
-        m_graphInfo->limitLabelWidth(262.f, 0.95f, 0.5f);
-    }
-    if (m_graphForecast) {
-        m_graphForecast->setString(rhythmText().c_str());
-        m_graphForecast->limitLabelWidth(262.f, 0.95f, 0.5f);
-    }
+    bool none = buf.altDownSampleCount + buf.altUpSampleCount == 0;
+    m_graphInfo->setString((none ? synca::trText("Spam to fill this.")
+        : fmt::format("{} {:.0f}t    {} {:.0f}t", synca::trText("DOWN"), inTicks(buf.altDownEvery), synca::trText("UP"), inTicks(buf.altUpEvery))).c_str());
+    m_graphInfo->limitLabelWidth(640.f, none ? 0.95f : 0.62f, 0.3f);
+    m_graphInfo->setPosition({ 372.f, none ? 180.f : 64.f });   // (nothing yet: over the sketch)
+    m_graphForecast->setString(none ? synca::trText("Your last clicks stand here while you spam in a level.").c_str()
+        : fmt::format("{}   {} / {}", rhythmText(), buf.altDownSampleCount, buf.altUpSampleCount).c_str());
+    m_graphForecast->limitLabelWidth(680.f, 1.4f, 0.5f);
 }
-
 // YOUR CLICKS (click_stats.cpp counts them): one level, or every level together. The numbers, how early each click was, where your last clicks
 // landed, where in the level, what came before a death, and every gamemode
 void BufferMenu::buildClickPage() {
@@ -231,7 +200,7 @@ void BufferMenu::buildClickPage() {
         auto* chart = view::EarlyChart::create(W - 60.f, H - 104.f, rec, tip(card, W, H));
         chart->setPosition({ 30.f, 48.f });
         card->addChild(chart, 3);
-        caption(card, fmt::format("32+ {}", synca::trText("ticks early")), { 30.f, 24.f }, 200.f, view::early(), 0.f);
+        caption(card, fmt::format("32+ {}", synca::trText("ticks early")), { 30.f, 24.f }, 200.f, view::earlyText(), 0.f);
         caption(card, synca::trText("perfect"), { 30.f + chart->perfectX(), 24.f }, 90.f, white, 0.5f);
         caption(card, synca::trText("too late"), { W - 30.f, 24.f }, 90.f, view::late(), 1.f);
     }
@@ -242,7 +211,7 @@ void BufferMenu::buildClickPage() {
         auto* radar = view::Radar::create(100.f, rec.recent);
         radar->setPosition({ W / 2.f, 138.f });
         card->addChild(radar, 3);
-        caption(card, synca::trText("early"), { 24.f, 138.f }, 60.f, view::early(), 0.f);
+        caption(card, synca::trText("early"), { 24.f, 138.f }, 60.f, view::earlyText(), 0.f);
         caption(card, synca::trText("too late"), { W - 20.f, 138.f }, 62.f, view::late(), 1.f);
         caption(card, synca::trText("The middle is the perfect moment"), { W / 2.f, 20.f }, W - 40.f, pale, 0.5f);
     }
@@ -294,7 +263,7 @@ void BufferMenu::buildClickPage() {
         card->addChild(chart, 3);
         caption(card, "0%", { 30.f, 24.f }, 50.f, white, 0.f);
         caption(card, "100%", { W - 30.f, 24.f }, 50.f, white, 1.f);
-        caption(card, synca::trText("clicks"), { 196.f, 24.f }, 110.f, view::early(), 0.5f);
+        caption(card, synca::trText("clicks"), { 196.f, 24.f }, 110.f, view::earlyText(), 0.5f);
         caption(card, synca::trText("moved by the buffer"), { 352.f, 24.f }, 180.f, view::good(), 0.5f);
         caption(card, synca::trText("deaths"), { 510.f, 24.f }, 110.f, view::late(), 0.5f);
     }
@@ -303,50 +272,55 @@ void BufferMenu::buildClickPage() {
         constexpr float W = 364.f, H = 258.f;
         auto* card = wideCard(2, 1, H, synca::trText("BEFORE YOU DIED"), synca::uiart::IC_FUN, menu);
         static constexpr char const* WHY[clickstats::CAUSES] = { "No click near it", "A click that came too late", "A click the buffer moved", "A click on time" };
-        uint32_t most = 1;
-        for (auto v : rec.cause) most = std::max(most, v);
+        ccColor3B const colors[clickstats::CAUSES] = { view::early(), view::late(), view::good(), { 236, 232, 255 } };
+        std::vector<std::pair<float, ccColor3B>> parts;
+        uint32_t all = 0;
         for (int i = 0; i < clickstats::CAUSES; ++i) {
             uint32_t v = rec.cause[static_cast<size_t>(i)];
-            float y = H - 66.f - 49.f * static_cast<float>(i);
-            auto* text = shellLabel(synca::trText(WHY[i]), synca::fontBody(), v ? white : ccColor3B { 170, 150, 178 }, W - 110.f, 24.f, 1.5f, 0.5f);
-            text->setPosition({ 24.f, y });
-            card->addChild(text, 3);
-            auto* number = shellLabel(fmt::format("{}", v), synca::fontDisplay(), white, 70.f, 20.f, 0.52f, 0.3f);
-            number->setAnchorPoint({ 1.f, 0.5f });
-            number->setPosition({ W - 24.f, y });
-            card->addChild(number, 3);
-            if (auto* back = live::hexBar(W - 48.f, 9.f, live::GLASS)) {
-                back->setPosition({ W / 2.f, y - 18.f });
-                card->addChild(back, 2);
-            }
-            float full = std::max(10.f, (W - 48.f) * static_cast<float>(v) / static_cast<float>(most));
-            if (auto* bar = v ? live::hexBar(full, 8.f, live::PILL) : nullptr) {
-                float s = bar->getScaleX();
-                bar->setAnchorPoint({ 0.f, 0.5f });
-                bar->setPosition({ 24.f + full / 2.f - bar->getContentSize().width * s / 2.f, y - 18.f });
-                card->addChild(bar, 3);
-                if (!view::still()) {
-                    bar->setScaleX(0.001f);
-                    bar->runAction(CCSequence::create(CCDelayTime::create(0.25f + 0.08f * static_cast<float>(i)), CCEaseExponentialOut::create(CCScaleTo::create(0.8f, s, bar->getScaleY())), nullptr));
-                }
-            }
+            all += v;
+            parts.push_back({ static_cast<float>(v), colors[i] });
         }
-    }
-    // every gamemode: how many of its clicks were in time
+        auto* ring = view::Shares::create(56.f, std::move(parts));
+        ring->setPosition({ 86.f, 108.f });
+        card->addChild(ring, 3);
+        auto* sum = view::Count::create(static_cast<double>(all), 62.f, white, 0.2f, [](double v) { return fmt::format("{:.0f}", v); });
+        sum->setPosition({ 86.f, 108.f });
+        sum->centre();
+        card->addChild(sum, 4);
+        for (int i = 0; i < clickstats::CAUSES; ++i) {
+            uint32_t v = rec.cause[static_cast<size_t>(i)];
+            float y = H - 72.f - 46.f * static_cast<float>(i);
+            if (auto* stone = live::hexGem(15.f, view::mix(colors[i], white, 0.15f), view::mix(colors[i], { 16, 6, 26 }, 0.45f))) {
+                stone->setPosition({ 172.f, y });
+                if (!v) stone->setOpacity(110);
+                card->addChild(stone, 3);
+            }
+            auto* text = shellLabel(synca::trText(WHY[i]), synca::fontBody(), v ? white : ccColor3B { 170, 150, 178 }, 1000.f, 24.f, 1.2f, 0.5f);
+            synca::wrapLabel(text, 124.f, 1.2f);
+            text->setAnchorPoint({ 0.f, 0.5f });
+            text->setPosition({ 186.f, y });
+            card->addChild(text, 3);
+            auto* number = shellLabel(fmt::format("{}", v), synca::fontDisplay(), white, 40.f, 22.f, 0.62f, 0.3f);
+            number->setColor(v ? view::mix(colors[i], white, 0.3f) : ccColor3B { 150, 132, 158 });
+            number->setAnchorPoint({ 1.f, 0.5f });
+            number->setPosition({ W - 18.f, y });
+            card->addChild(number, 3);
+        }
+    }    // every gamemode: how many of its clicks were in time
     {
-        constexpr float W = 1124.f, H = 176.f;
+        constexpr float W = 1124.f, H = 200.f;
         auto* card = wideCard(0, 3, H, synca::trText("CLICKS IN TIME, BY GAMEMODE"), synca::uiart::IC_GAMEMODES, menu);
         for (int i = 0; i < SM_COUNT && i < clickstats::MODES; ++i) {
             size_t n = static_cast<size_t>(i);
             float x = 78.f + (W - 156.f) / 7.f * static_cast<float>(i);
             uint32_t clicks = rec.modeClicks[n], intime = clicks - std::min(clicks, rec.modeLate[n]);
             float part = clicks ? static_cast<float>(intime) / static_cast<float>(clicks) : 0.f;
-            auto* ring = view::Ring::create(36.f, part, 0.15f + 0.06f * static_cast<float>(i));
-            ring->setPosition({ x, 96.f });
+            auto* ring = view::Dial::create(38.f, 0.15f + 0.06f * static_cast<float>(i), [part] { return part; }, {}, 3.f);
+            ring->setPosition({ x, 110.f });
             card->addChild(ring, 3);
             if (auto* icon = synca::modeIconNode(i)) {
                 icon->setScale(icon->getScale() * (clicks ? 0.95f : 0.8f));
-                icon->setPosition({ x, 96.f });
+                icon->setPosition({ x, 110.f });
                 if (!clicks) if (auto* c = dynamic_cast<CCRGBAProtocol*>(icon)) c->setOpacity(90);
                 card->addChild(icon, 4);
             }

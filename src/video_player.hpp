@@ -23,7 +23,10 @@ namespace synca::video {
     // a sprite that plays a video, looping, silent. It starts transparent and fades in on its first frame.
     class Player : public cocos2d::CCSprite {
     public:
-        static Player* create(std::filesystem::path const& file, int maxWidth = 960);
+        // loopAt: it starts again after so many seconds (0 = at its end)
+        static Player* create(std::filesystem::path const& file, int maxWidth = 960, double loopAt = 0.0);
+        // the picture goes with a sound that is at `seconds` now (call it every frame; needs loopAt)
+        void follow(double seconds);
         ~Player() override;
         void update(float dt) override;
         bool failed() const;
@@ -34,6 +37,8 @@ namespace synca::video {
         struct Shared;
         std::shared_ptr<Shared> m_shared;
         double m_clock = 0.0;
+        double m_loop = 0.0;
+        bool m_follows = false;
         bool m_ready = false;
         int m_texW = 0, m_texH = 0;
     };

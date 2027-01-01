@@ -787,9 +787,10 @@ namespace {
                 }
             }
 #ifdef GEODE_IS_WINDOWS
-            if (auto const* file = STUDIO_THEMES[m_theme].video; file && !m_noVideo && motion::settings.live && view.blur == 0) {
+            // (a clip with its own song plays with the blur on too: its still alone would not go with the song)
+            if (auto const* file = STUDIO_THEMES[m_theme].video; file && !m_noVideo && motion::settings.live && (view.blur == 0 || STUDIO_THEMES[m_theme].clip > 0.f)) {
                 if (m_picture) m_picture->removeFromParent();
-                m_picture = video::Player::create(synca::compat::resourcesDir() / file, 854);
+                m_picture = video::Player::create(synca::compat::resourcesDir() / file, 1280, STUDIO_THEMES[m_theme].clip);
                 if (m_picture) {
                     this->addChild(m_picture, 0);
                     place(0.f);
@@ -882,6 +883,9 @@ namespace {
                     m_noVideo = true;
                     loadPicture();
                 }
+                else if (vp && STUDIO_THEMES[m_theme].clip > 0.f) {
+                    if (double at = synca::menuSongAt(STUDIO_THEMES[m_theme].song); at >= 0.0) vp->follow(at);
+                }
             }
             // the mouse moves the far picture a little and the particles more (depth)
             CCPoint target { 0.f, 0.f };
@@ -901,6 +905,7 @@ namespace {
                 if (!vp || vp->ready()) m_picture->setOpacity(shownOpacity());
             }
             float veil = STUDIO_THEMES[m_theme].veil * std::clamp(view.dim / 100.f, 0.f, 2.f);
+            if (STUDIO_THEMES[m_theme].clip > 0.f) veil = std::max(veil, 0.28f);   // (white scenes: the titles stay readable without dimming too)
             m_veil->setOpacity(static_cast<GLubyte>(std::clamp(veil, 0.f, 0.9f) * 255.f * m_shown));
         }
     };
@@ -1177,85 +1182,6 @@ void cascadeIn(CCNode* page, float visibleHeight, float maxDelay) {
     if (auto* kids = page->getChildren()) {
         for (auto* child : CCArrayExt<CCNode*>(kids)) cascadeNode(child, page, top, visibleHeight, maxDelay, move, 0);
     }
-}
-
-namespace {
-    CCTexture2D* rippleTexture() {
-        static CCTexture2D* tex = nullptr;
-        if (tex) return tex;
-        constexpr int S = 128;
-        art::Canvas c(S, S);
-        c.glow(S / 2.f, S / 2.f, 60.f, art::rgb(255, 255, 255), 0.0f);
-        // a bright thin ring with a soft glow inside and out
-        for (int y = 0; y < S; ++y)
-            for (int x = 0; x < S; ++x) {
-                float d = std::hypot(x + 0.5f - S / 2.f, y + 0.5f - S / 2.f);
-                float ring = std::exp(-std::pow((d - 54.f) / 2.2f, 2.f)) + 0.35f * std::exp(-std::pow((d - 54.f) / 7.f, 2.f));
-                c.add(x, y, art::rgb(255, 255, 255), std::min(1.f, ring));
-            }
-        tex = upload({ S, S, c.rgba8() });
-        if (tex) tex->retain();
-        return tex;
-    }
-
-    class RippleLayer : public CCLayer {
-    public:
-        static RippleLayer* create() {
-            auto* r = new RippleLayer();
-            if (!r->init()) {
-                delete r;
-                return nullptr;
-            }
-            r->autorelease();
-            r->setTouchEnabled(true);
-            return r;
-        }
-        void registerWithTouchDispatcher() override {
-            // before every menu, never swallowing: the click goes on to the button under it
-            CCTouchDispatcher::get()->addTargetedDelegate(this, kCCMenuHandlerPriority - 600, false);
-        }
-        bool ccTouchBegan(CCTouch* touch, CCEvent*) override {
-            if (!this->isVisible() || motion::settings.quality == 0 || studio.fxLevel < 1) return false;
-            spawn(this->convertToNodeSpace(touch->getLocation()));
-            return false;
-        }
-        void spawn(CCPoint at) {
-            auto* tex = rippleTexture();
-            if (!tex) return;
-            ccColor3B tint = themeColor({ 255, 150, 225 });
-            auto* ring = CCSprite::createWithTexture(tex);
-            ring->setBlendFunc({ GL_SRC_ALPHA, GL_ONE });
-            ring->setColor(tint);
-            ring->setPosition(at);
-            ring->setScale(0.08f);
-            ring->setOpacity(230);
-            this->addChild(ring);
-            float d = motion::dur(0.5f);
-            ring->runAction(CCSequence::create(CCSpawn::create(CCEaseExponentialOut::create(CCScaleTo::create(d, 0.55f)),
-                CCEaseIn::create(CCFadeOut::create(d), 1.6f), nullptr), CCRemoveSelf::create(), nullptr));
-            if (motion::settings.reduced || motion::settings.quality < 2 || !motion::settings.particles) return;
-            // a few sparks thrown out of the click
-            auto* spark = spriteTexture(art::SPR_SPARK);
-            for (int i = 0; i < 6; ++i) {
-                if (!spark) break;
-                auto* s = CCSprite::createWithTexture(spark);
-                s->setBlendFunc({ GL_SRC_ALPHA, GL_ONE });
-                s->setColor(i % 2 ? tint : ccColor3B { 255, 240, 252 });
-                s->setPosition(at);
-                s->setScale(rnd(0.18f, 0.32f));
-                s->setRotation(rnd(0.f, 90.f));
-                this->addChild(s);
-                float a = 2.f * PI * i / 6.f + rnd(-0.3f, 0.3f), dist = rnd(22.f, 40.f);
-                float t = motion::dur(rnd(0.35f, 0.55f));
-                s->runAction(CCSequence::create(CCSpawn::create(CCEaseExponentialOut::create(CCMoveBy::create(t, { std::cos(a) * dist, std::sin(a) * dist })),
-                    CCFadeOut::create(t), CCRotateBy::create(t, 120.f), CCScaleTo::create(t, 0.05f), nullptr), CCRemoveSelf::create(), nullptr));
-            }
-        }
-    };
-}
-
-CCNode* makeRippleLayer() {
-    return RippleLayer::create();
 }
 
 // ---------------------------------------------------------------- MORPH

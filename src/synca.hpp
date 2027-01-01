@@ -620,7 +620,7 @@ void closeMenu();
 // v1.0.9 a theme's own sound: kind "pick" (it was chosen) or "move" (the page changes); follows the switch THEME SOUNDS
 void playThemeSound(char const* kind, int theme);
 // the menu music follows the theme (its own song, or the two menu tracks)
-void menuMusicTheme();
+void menuMusicTheme(); double menuSongAt(char const* file);   // where the menu plays this song now, in seconds (-1: it does not)
     void stopMenuIntro();
     // the menu music's volume (0..100, the mod setting menu-music-volume), applied to the music playing now
     void setMenuMusicVolume(int percent);

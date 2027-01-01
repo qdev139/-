@@ -465,6 +465,7 @@ namespace synca {
                 if (s.effect) s.effect->m_activatedByPlayer2 = buf.iconUsed[two].contains(s.object) || (two ? s.byP2 : s.byP1);
             }
         }
+        moversDue = true;
         layer->checkCollisions(ghost, dt, false);
         corridor::put(layer, yours);
         ghostTriggers(ghost);
